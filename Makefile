@@ -168,14 +168,14 @@ after-stage::
 # Бит setuid ставится последним: предыдущее правило снимает его заодно
 # со всеми правами.
 	@app=$(THEOS_STAGING_DIR)/Applications/$(APPLICATION_NAME).app; \
-	 mkdir -p $$app/Icons/troubadour; \
-	 cp $$app/Icon-*.png $$app/Icons/troubadour/; \
-	 cp $$app/Info.plist $$app/Icons/troubadour/Info.plist; \
+	 mkdir -p $$app/Icons/ymuratube; \
+	 cp $$app/Icon-*.png $$app/Icons/ymuratube/; \
+	 cp $$app/Info.plist $$app/Icons/ymuratube/Info.plist; \
 	 for lproj in $$app/*.lproj; do \
 	   [ -f "$$lproj/InfoPlist.strings" ] || continue; \
-	   mkdir -p "$$app/Icons/troubadour/`basename $$lproj`"; \
+	   mkdir -p "$$app/Icons/ymuratube/`basename $$lproj`"; \
 	   cp "$$lproj/InfoPlist.strings" \
-	      "$$app/Icons/troubadour/`basename $$lproj`/InfoPlist.strings"; \
+	      "$$app/Icons/ymuratube/`basename $$lproj`/InfoPlist.strings"; \
 	 done; \
 	 chmod 755 $$app/iconswitch; \
 	 chmod u+s $$app/iconswitch
@@ -213,17 +213,12 @@ before-package::
 	   echo "версия в связке: $$version"; \
 	 fi
 
-# Payload/Troubadour.app в zip — то же дерево, что кладётся в .deb.
+# Payload/YMuraTube.app в zip — то же дерево, что кладётся в .deb.
 #
 # Имя берётся у только что собранного пакета: рядом с
-# `ru.computershik.troubadour_1.4-22+debug_iphoneos-arm.deb` ложится
-# `ru.computershik.troubadour_1.4-22+debug.ipa`. Один номер версии
+# `ru.ymuratube.app_0.1-1+debug_iphoneos-arm.deb` ложится
+# `ru.ymuratube.app_0.1-1+debug.ipa`. Один номер версии
 # у обоих файлов — и видно, что это одна и та же сборка.
-#
-# Раньше имя было постоянное, `Troubadour-debug.ipa`, и сборки молча
-# перетирали друг друга: отличить их можно было разве что по времени.
-# Отладочную от готовой различает сама версия: theos дописывает к ней
-# `+debug`, когда FINALPACKAGE не задан.
 ipa:: package
 	@rm -rf $(THEOS_STAGING_DIR)-ipa
 	@mkdir -p $(THEOS_STAGING_DIR)-ipa/Payload

@@ -103,7 +103,7 @@ static const NSUInteger YTIconSizeCount = 8;
 
     NSString *name = [info objectForKey:@"CFBundleDisplayName"];
 
-    return [name length] > 0 ? name : @"Troubadour";
+    return [name length] > 0 ? name : @"YMuraTube";
 }
 
 + (UIImage *)currentIcon {
@@ -120,7 +120,7 @@ static const NSUInteger YTIconSizeCount = 8;
     }
 
     NSString *own = [[[NSBundle mainBundle] bundlePath]
-        stringByAppendingPathComponent:@"Icons/troubadour/Icon-180.png"];
+        stringByAppendingPathComponent:@"Icons/ymuratube/Icon-180.png"];
 
     UIImage *image = [UIImage imageWithContentsOfFile:own];
 

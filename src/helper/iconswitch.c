@@ -16,7 +16,7 @@
  *
  * Приготовленное — это восемь `Icon-<размер>.png` и `Info.plist`,
  * которые приложение складывает у себя, разобрав выбранную человеком
- * тему. Своё лежит в связке, в `Icons/troubadour/`, и кладётся туда
+ * тему. Своё лежит в связке, в `Icons/ymuratube/`, и кладётся туда
  * при сборке.
  *
  * Про каталог, который называют снаружи. Он проверяется, и строго:
@@ -410,7 +410,7 @@ int main(int argc, char **argv) {
     if (argc == 2 && strcmp(argv[1], "restore") == 0) {
         char own[1024];
 
-        snprintf(own, sizeof(own), "%s/Icons/troubadour", APP);
+        snprintf(own, sizeof(own), "%s/Icons/ymuratube", APP);
 
         if (access(own, R_OK) != 0) {
             fprintf(stderr, "своего набора нет: %s\n", own);

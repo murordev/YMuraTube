@@ -455,7 +455,7 @@
                                       selector:@selector(acceptLoop:)
                                         object:[NSNumber numberWithInt:_socket]];
 
-    [_thread setName:@"ru.computershik.troubadour.proxy"];
+    [_thread setName:@"ru.ymuratube.app.proxy"];
     [_thread start];
 
     return YES;

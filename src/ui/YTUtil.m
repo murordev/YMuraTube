@@ -44,7 +44,7 @@ static dispatch_queue_t YTWorkQueue(void) {
     static dispatch_once_t once;
 
     dispatch_once(&once, ^{
-        queue = dispatch_queue_create("ru.computershik.troubadour.work", DISPATCH_QUEUE_CONCURRENT);
+        queue = dispatch_queue_create("ru.ymuratube.app.work", DISPATCH_QUEUE_CONCURRENT);
     });
 
     return queue;

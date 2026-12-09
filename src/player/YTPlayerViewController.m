@@ -861,7 +861,7 @@ static const CGFloat YTPageMargin = 16;
                                                object:nil];
 
 #ifndef YT_NO_LOG
-    // Отладка по SSH: troubadour://debug/scroll?y=N (см. YTAppDelegate).
+    // Отладка по SSH: ymuratube://debug/scroll?y=N (см. YTAppDelegate).
     [[NSNotificationCenter defaultCenter] addObserver:self
                                              selector:@selector(debugScroll:)
                                                  name:@"YTDebugScroll"
@@ -8088,7 +8088,7 @@ static NSMutableArray *YTJamItems = nil;
  * Отладочное: все картинки страницы сразу, как до ленивой загрузки.
  *
  * Только для сравнения расхода на устройстве:
- * `defaults write ru.computershik.troubadour YTEagerPageImages -bool YES`.
+ * `defaults write ru.ymuratube.app YTEagerPageImages -bool YES`.
  */
 static BOOL YTEagerPageImages(void) {
     return [[NSUserDefaults standardUserDefaults] boolForKey:@"YTEagerPageImages"];

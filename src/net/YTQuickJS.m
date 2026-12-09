@@ -288,7 +288,7 @@ static JSValue YTQJSRun(JSContext *context, JSValueConst receiver, int count, JS
     if ((self = [super init])) {
         _thread = [[YTQuickJSThread alloc] init];
 
-        [_thread setName:@"ru.computershik.troubadour.quickjs"];
+        [_thread setName:@"ru.ymuratube.app.quickjs"];
         [_thread setStackSize:8 * 1024 * 1024];
         [_thread start];
 
@@ -302,7 +302,7 @@ static JSValue YTQJSRun(JSContext *context, JSValueConst receiver, int count, JS
                 return;
             }
 
-            malloc_set_zone_name(zone, "troubadour.quickjs");
+            malloc_set_zone_name(zone, "ymuratube.quickjs");
             self->_zone = zone;
 
             JSRuntime *runtime = JS_NewRuntime2(&YTQJSAllocator, zone);
@@ -443,7 +443,7 @@ static JSValue YTQJSRun(JSContext *context, JSValueConst receiver, int count, JS
 
         // Движку нужен ноль на конце текста — у UTF8String он есть.
         const char *source = [script UTF8String];
-        JSValue value = JS_Eval(context, source, strlen(source), "<troubadour>",
+        JSValue value = JS_Eval(context, source, strlen(source), "<ymuratube>",
                                 JS_EVAL_TYPE_GLOBAL);
 
         if (JS_IsException(value)) {

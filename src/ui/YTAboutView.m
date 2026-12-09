@@ -65,39 +65,16 @@
 
     NSString *system = [[UIDevice currentDevice] systemVersion];
 
-    [self addText:YTLoc(@"Трубадур") font:YTFontSemiBold(22) muted:NO gap:0];
+    [self addText:@"YMuraTube" font:YTFontSemiBold(22) muted:NO gap:0];
 
-    [self addText:YTLocF(@"Версия %@", version ?: @"1.0")
+    [self addText:YTLocF(@"Версия %@", version ?: @"0.1")
              font:YTFontRegular(15) muted:YES gap:4];
 
-    /**
-     * Чей это клиент, сказано отдельной строкой: ставить «YouTube»
-     * первым словом в названии приложения нельзя, магазины такое
-     * отклоняют. В «Трубаче» ровно та же оговорка.
-     */
-    [self addText:YTLoc(@"Неофициальный клиент YouTube для iOS 5.1 и новее.")
+    [self addText:YTLoc(@"Неофициальный клиент YouTube Music для iOS 5.1 и новее.")
              font:YTFontRegular(15) muted:YES gap:18];
 
-    [self addText:YTLoc(@"Разработчик: Computershik")
+    [self addText:@"Разработчик: muror"
              font:YTFontRegular(15) muted:NO gap:22];
-
-    /**
-     * Откуда приложение взялось — отдельной строкой и с именем автора
-     * исходного клиента. Это не формальность: почти вся повадка, разбор
-     * ответов и вид экранов перенесены оттуда, и умолчать об этом было бы
-     * нечестно.
-     */
-    [self addText:YTLoc(@"Вдохновлено клиентом YouTube UWP для Windows 10 Mobile "
-                        @"от zemonkamin — в его разработке я тоже участвовал.")
-             font:YTFontRegular(14) muted:YES gap:14];
-
-    [self addLink:YTLoc(@"Страница на 4PDA")
-              url:@"https://4pda.to/forum/index.php?showuser=4458524" gap:14];
-
-    [self addLink:YTLoc(@"Telegram-канал") url:@"https://t.me/cmplog" gap:10];
-
-    [self addLink:YTLoc(@"Поддержать финансово")
-              url:@"https://pay.cloudtips.ru/p/83821e32" gap:10];
 
     [self addText:YTLocF(@"Система: iOS %@", system)
              font:YTFontRegular(13) muted:YES gap:26];

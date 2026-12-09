@@ -75,7 +75,7 @@ static dispatch_queue_t YTLogQueue(void) {
     static dispatch_once_t once;
 
     dispatch_once(&once, ^{
-        queue = dispatch_queue_create("ru.computershik.troubadour.log", DISPATCH_QUEUE_SERIAL);
+        queue = dispatch_queue_create("ru.ymuratube.app.log", DISPATCH_QUEUE_SERIAL);
     });
 
     return queue;

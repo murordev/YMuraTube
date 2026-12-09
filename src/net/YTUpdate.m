@@ -16,9 +16,9 @@ static NSString *const YTUpdateSeenKey = @"YTUpdateSeenVersion";
 static NSString *const YTUpdateAskedKey = @"YTUpdateAskedAt";
 
 /** Наш пакет — по этому имени его ищут и в `dpkg`, и в списке источника. */
-static NSString *const YTPackage = @"ru.computershik.troubadour";
+static NSString *const YTPackage = @"ru.ymuratube.app";
 
-static NSString *const YTRepo = @"https://computershik73.github.io/repo/";
+static NSString *const YTRepo = @"";
 
 @implementation YTUpdate
 
@@ -295,6 +295,11 @@ static NSComparisonResult YTCompareChunk(NSString *left, NSString *right) {
 
 + (void)check:(void (^)(NSDictionary *found))found {
     if (found == nil) {
+        return;
+    }
+
+    if ([YTRepo length] == 0) {
+        dispatch_async(dispatch_get_main_queue(), ^{ found(nil); });
         return;
     }
 

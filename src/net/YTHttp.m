@@ -4,7 +4,7 @@
 
 #import <Security/Security.h>
 
-static NSString *const YTHttpErrorDomain = @"ru.computershik.troubadour.http";
+static NSString *const YTHttpErrorDomain = @"ru.ymuratube.app.http";
 
 /** Код ошибки «ответ больше лимита». */
 static const NSInteger YTHttpErrorBodyTooLarge = -4;
@@ -723,7 +723,7 @@ static BOOL YTTrustIsValid(SecTrustRef trust, NSString *host) {
 
     dispatch_once(&once, ^{
         thread = [[YTHttpThread alloc] init];
-        [thread setName:@"ru.computershik.troubadour.http"];
+        [thread setName:@"ru.ymuratube.app.http"];
         [thread start];
     });
 

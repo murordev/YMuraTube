@@ -64,7 +64,7 @@ typedef uint32_t JSAtom;
 #define JS_NAN_BOXING
 #endif
 
-/* Troubadour: в SDK сборки нет __udivti3 (деление 128 бит), на iOS доли по 32 бита */
+/* YMuraTube: в SDK сборки нет __udivti3 (деление 128 бит), на iOS доли по 32 бита */
 #if defined(__SIZEOF_INT128__) && (INTPTR_MAX >= INT64_MAX) && !defined(__APPLE__)
 #define JS_LIMB_BITS 64
 #else

@@ -235,7 +235,7 @@ static void YTJSDiscard(YTJSGlobalContextRef context) {
     if ((self = [super init])) {
         _thread = [[YTJSThread alloc] init];
 
-        [_thread setName:@"ru.computershik.troubadour.js"];
+        [_thread setName:@"ru.ymuratube.app.js"];
         [_thread setStackSize:8 * 1024 * 1024];
         [_thread start];
 

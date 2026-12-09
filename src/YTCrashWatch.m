@@ -208,7 +208,7 @@ static void YTCrashTellMemory(NSString *path, NSString *name) {
         NSMutableArray *ours = [NSMutableArray array];
 
         for (NSString *line in [text componentsSeparatedByString:@"\n"]) {
-            if ([line rangeOfString:@"Troubadour"].location != NSNotFound && [ours count] < 4) {
+            if ([line rangeOfString:@"YMuraTube"].location != NSNotFound && [ours count] < 4) {
                 [ours addObject:[line stringByTrimmingCharactersInSet:
                     [NSCharacterSet whitespaceCharacterSet]]];
             }
@@ -253,7 +253,7 @@ static void YTCrashTellMemory(NSString *path, NSString *name) {
                            [state length] > 0 ? [NSString stringWithFormat:@" (%@)", state] : @"",
                            [reason length] > 0 ? [NSString stringWithFormat:@" — %@", reason] : @""];
 
-        if ([who rangeOfString:@"Troubadour"].location != NSNotFound) {
+        if ([who rangeOfString:@"YMuraTube"].location != NSNotFound) {
             ours = entry;
         }
 
@@ -322,7 +322,7 @@ static void YTCrashTellCrash(NSString *path, NSString *name) {
             continue;
         }
 
-        if (images && [line rangeOfString:@"Troubadour"].location != NSNotFound) {
+        if (images && [line rangeOfString:@"YMuraTube"].location != NSNotFound) {
             [kept addObject:[@"Образ: " stringByAppendingString:
                 [line stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]]]];
             images = NO;
@@ -375,7 +375,7 @@ static void YTCrashTellReports(NSTimeInterval since) {
 
     for (NSString *name in names) {
         BOOL memory = [name hasPrefix:@"LowMemory"] || [name hasPrefix:@"JetsamEvent"];
-        BOOL crash = [name hasPrefix:@"Troubadour"];
+        BOOL crash = [name hasPrefix:@"YMuraTube"];
 
         if (!memory && !crash) {
             continue;
@@ -409,7 +409,7 @@ static void YTCrashTellReports(NSTimeInterval since) {
         NSString *name = [entry objectAtIndex:1];
         NSString *path = [YTCrashReports stringByAppendingPathComponent:name];
 
-        if ([name hasPrefix:@"Troubadour"]) {
+        if ([name hasPrefix:@"YMuraTube"]) {
             YTCrashTellCrash(path, name);
         } else {
             YTCrashTellMemory(path, name);

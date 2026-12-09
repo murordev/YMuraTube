@@ -278,9 +278,9 @@
 }
 
 /**
- * `troubadour://watch?v=<id>` — открыть ролик.
+ * `ymuratube://watch?v=<id>` — открыть трек/ролик.
  *
- * Годится и ссылка YouTube целиком после `troubadour://open?url=`:
+ * Годится и ссылка YouTube целиком после `ymuratube://open?url=`:
  * номер ролика берётся из её `v=` или из пути `youtu.be/<id>`.
  */
 - (BOOL)application:(UIApplication *)application
@@ -296,10 +296,10 @@
      * Отладочные команды — только в отладочной сборке, для проверок
      * на устройстве по SSH, где пальца нет:
      *
-     *   troubadour://debug/snapshot    снимок окна в Documents/snapshot.png
-     *   troubadour://debug/scroll?y=N  прокрутка списка страницы ролика
-     *   troubadour://debug/release     как просьба системы о памяти
-     *   troubadour://debug/census      перепись памяти сейчас
+     *   ymuratube://debug/snapshot    снимок окна в Documents/snapshot.png
+     *   ymuratube://debug/scroll?y=N  прокрутка списка страницы ролика
+     *   ymuratube://debug/release     как просьба системы о памяти
+     *   ymuratube://debug/census      перепись памяти сейчас
      */
     if ([[url host] isEqualToString:@"debug"]) {
         if ([[url path] isEqualToString:@"/snapshot"]) {

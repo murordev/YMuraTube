@@ -68,7 +68,7 @@
 
 /* define to include Atomics.* operations which depend on the OS
    threads */
-/* Troubadour: Atomics не нужны решателю, а C11-атомики на iOS 5 armv7
+/* YMuraTube: Atomics не нужны решателю, а C11-атомики на iOS 5 armv7
    лишний риск — выключаются ключом YT_QJS_NO_ATOMICS (см. src/quickjs/README.md). */
 #if !defined(__EMSCRIPTEN__) && !defined(YT_QJS_NO_ATOMICS)
 #define CONFIG_ATOMICS
@@ -2469,7 +2469,7 @@ void JS_FreeRuntime(JSRuntime *rt)
         js_free_rt(rt, e);
     }
     init_list_head(&rt->job_list);
-#ifdef CONFIG_ATOMICS /* Troubadour: без Atomics этой функции нет */
+#ifdef CONFIG_ATOMICS /* YMuraTube: без Atomics этой функции нет */
     js_atomics_free_waiters(rt);
 #endif
 

@@ -390,6 +390,13 @@
         [YTRoundedImageView trimFrames];
     }
 
+    // Защита фонового воспроизведения: запрашиваем у системы фоновое время,
+    // чтобы сокеты прокси и AVPlayer не засыпали мгновенно.
+    __block UIBackgroundTaskIdentifier bgTask = [application beginBackgroundTaskWithExpirationHandler:^{
+        [application endBackgroundTask:bgTask];
+        bgTask = UIBackgroundTaskInvalid;
+    }];
+
     /**
      * Заодно освежаем запас веб-сессии: Google подменяет куки по ходу
      * работы, и отложенные при входе к следующему запуску могли

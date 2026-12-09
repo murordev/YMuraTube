@@ -65,6 +65,7 @@ static const CGFloat YTSheetOption = 42;
 /** Тумблер вместо значения со стрелкой. */
 - (void)useToggle;
 - (void)setToggleOn:(BOOL)on;
+- (void)setDisabled:(BOOL)disabled;
 
 - (CGFloat)preferredHeight;
 - (CGFloat)preferredHeightForWidth:(CGFloat)width;
@@ -86,6 +87,7 @@ static const CGFloat YTSheetOption = 42;
 
     BOOL _showsToggle;
     BOOL _toggleOn;
+    BOOL _disabled;
 }
 
 - (id)initWithFrame:(CGRect)frame {
@@ -229,8 +231,17 @@ static const CGFloat YTSheetOption = 42;
 
 - (void)setValueText:(NSString *)text {
     [_value setText:text];
-    [_chevron setHidden:_showsToggle || [text length] == 0];
+    [_chevron setHidden:_showsToggle || _disabled || [text length] == 0];
 
+    [self setNeedsLayout];
+}
+
+- (void)setDisabled:(BOOL)disabled {
+    _disabled = disabled;
+    [self setUserInteractionEnabled:!disabled];
+    [self setHighlights:!disabled];
+    [_chevron setHidden:_showsToggle || _disabled || [[_value text] length] == 0];
+    [self applyTheme];
     [self setNeedsLayout];
 }
 
@@ -252,33 +263,33 @@ static const CGFloat YTSheetOption = 42;
 }
 
 - (void)applyTheme {
-    if ([_iconName hasPrefix:@"ytm_"]) {
-        [_icon setImage:YTTintedImage(YTImage(_iconName), [YTTheme primaryText])];
+    UIImage *rawIcon = [_iconName hasPrefix:@"ytm_"]
+        ? YTImage(_iconName)
+        : YTIcon(_iconName);
+
+    if (_disabled) {
+        [_icon setImage:YTTintedImage(rawIcon, [YTTheme mutedText])];
+    } else if ([_iconName hasPrefix:@"ytm_"]) {
+        [_icon setImage:YTTintedImage(rawIcon, [YTTheme primaryText])];
     } else {
-        [_icon setImage:YTIcon(_iconName)];
+        [_icon setImage:rawIcon];
     }
+
     UIImage *chev = YTImage(@"ytm_chevron_right");
     [_chevron setImage:(chev != nil)
         ? YTTintedImage(chev, [YTTheme secondaryText])
         : YTIcon(@"pl_skip")];
+    [_chevron setHidden:_showsToggle || _disabled || [[_value text] length] == 0];
 
-    /**
-     * В объёмном оформлении строка — белая полка на сером фоне.
-     *
-     * Так выглядела групповая таблица той поры: полоса белого, кайма
-     * снизу и серое поле под всем этим. Полоску-разделитель кладём
-     * подложкой, а не отдельным видом: видов в списке настроек и так
-     * по десятку на строку.
-     */
     if ([YTSkin isClassic]) {
         [self setBackgroundColor:[YTTheme surface]];
     } else {
         [self setBackgroundColor:[UIColor clearColor]];
     }
 
-    [_label setTextColor:[YTTheme primaryText]];
-    [_hint setTextColor:[YTTheme secondaryText]];
-    [_value setTextColor:[YTTheme secondaryText]];
+    [_label setTextColor:_disabled ? [YTTheme mutedText] : [YTTheme primaryText]];
+    [_hint setTextColor:_disabled ? [YTTheme mutedText] : [YTTheme secondaryText]];
+    [_value setTextColor:_disabled ? [YTTheme mutedText] : [YTTheme secondaryText]];
 
     /**
      * Цвета дорожки — из `UpdateChannelIconsToggleVisual`: включённая
@@ -314,16 +325,20 @@ static const CGFloat YTSheetOption = 42;
         // `Margin="18,0,12,0"` у текста в строке с тумблером.
         right = trackLeft - 12;
     } else if ([self hasValue]) {
-        [_chevron setFrame:CGRectMake(right - YTSetChevron, middle - YTSetChevron / 2,
-                                      YTSetChevron, YTSetChevron)];
+        CGFloat rightEdge = right;
+        if (!_disabled) {
+            [_chevron setFrame:CGRectMake(right - YTSetChevron, middle - YTSetChevron / 2,
+                                          YTSetChevron, YTSetChevron)];
+            rightEdge = right - YTSetChevron - 6;
+        }
 
         CGFloat valueWidth = [self valueWidthFor:box.size.width];
         CGFloat valueHeight = YTTextHeight([_value text], [_value font], valueWidth, 2);
 
-        [_value setFrame:CGRectMake(right - YTSetChevron - 6 - valueWidth,
+        [_value setFrame:CGRectMake(rightEdge - valueWidth,
                                     middle - valueHeight / 2, valueWidth, valueHeight)];
 
-        right = right - YTSetChevron - 6 - valueWidth - 8;
+        right = rightEdge - valueWidth - 8;
     }
 
     CGFloat width = MAX((CGFloat)0, right - textLeft);
@@ -337,7 +352,8 @@ static const CGFloat YTSheetOption = 42;
         [_label setFrame:CGRectMake(textLeft, top, width, label)];
         [_hint setFrame:CGRectMake(textLeft, top + label + 2, width, hint)];
     } else {
-        [_label setFrame:CGRectMake(textLeft, middle - 11, width, 22)];
+        CGFloat lh = ceil([[_label font] lineHeight]);
+        [_label setFrame:CGRectMake(textLeft, floor(middle - lh / 2), width, lh)];
         [_hint setFrame:CGRectZero];
     }
 }
@@ -719,6 +735,9 @@ static const CGFloat YTSheetOption = 42;
 
 #pragma mark - Экран
 
+@interface YTSettingsViewController () <UIAlertViewDelegate>
+@end
+
 @implementation YTSettingsViewController {
     UIView *_bar;
     UIButton *_back;
@@ -740,6 +759,9 @@ static const CGFloat YTSheetOption = 42;
     YTSettingsRow *_theme;
     YTSettingsRow *_delivery;
     YTSettingsRow *_about;
+
+    /** 1 = выход из веб-сеанса Google, 2 = выход из TV OAuth. */
+    NSInteger _pendingSignOutTarget;
 }
 
 - (BOOL)shouldAutorotateToInterfaceOrientation:(UIInterfaceOrientation)orientation {
@@ -846,9 +868,9 @@ static const CGFloat YTSheetOption = 42;
     /** Оформление. */
     [self sectionTitled:YTLoc(@"Оформление")];
 
-    _theme = [self rowWithIcon:@"theme" label:YTLoc(@"Тема") action:^{
-        [weakSelf pickTheme];
-    }];
+    _theme = [self rowWithIcon:@"theme" label:YTLoc(@"Тема") action:nil];
+    [_theme setDisabled:YES];
+    [_theme setHintText:@"Выбор темы временно отключён — используется тёмная"];
 
     /** Воспроизведение. */
     [self sectionTitled:@"Воспроизведение"];
@@ -938,7 +960,7 @@ static const CGFloat YTSheetOption = 42;
 
     [_language setValueText:[YTSettings languageTitle:[YTSettings language]]];
     [_interfaceLanguage setValueText:[self interfaceLanguageTitle]];
-    [_theme setValueText:[YTTheme titleForMode:[YTTheme mode]]];
+    [_theme setValueText:@"Тёмная"];
 
     [_delivery setValueText:[YTSettings deliveryTitle:[YTSettings delivery]]];
     [_delivery setHintText:[YTSettings deliveryHint:[YTSettings delivery]]];
@@ -948,16 +970,52 @@ static const CGFloat YTSheetOption = 42;
 
 #pragma mark Действия
 
+- (void)askSignOutStepOneForTarget:(NSInteger)target {
+    _pendingSignOutTarget = target;
+    UIAlertView *alert = [[UIAlertView alloc] initWithTitle:@"Выход из учётной записи"
+                                                    message:@"Вы точно хотите выйти из учётной записи?"
+                                                   delegate:self
+                                          cancelButtonTitle:@"Отмена"
+                                          otherButtonTitles:@"Выйти", nil];
+    [alert setTag:101];
+    [alert show];
+}
+
+- (void)alertView:(UIAlertView *)alertView clickedButtonAtIndex:(NSInteger)buttonIndex {
+    if (buttonIndex != 1) {
+        _pendingSignOutTarget = 0;
+        return;
+    }
+
+    if ([alertView tag] == 101) {
+        UIAlertView *confirm = [[UIAlertView alloc] initWithTitle:@"Подтверждение"
+                                                          message:@"Это действие нельзя будет отменить."
+                                                         delegate:self
+                                                cancelButtonTitle:@"Отмена"
+                                                otherButtonTitles:@"Выйти", nil];
+        [confirm setTag:102];
+        [confirm show];
+        return;
+    }
+
+    if ([alertView tag] == 102) {
+        if (_pendingSignOutTarget == 1) {
+            [YTWebAuth signOut];
+        } else if (_pendingSignOutTarget == 2) {
+            [YTAuth signOut];
+        }
+        _pendingSignOutTarget = 0;
+        [self refresh];
+    }
+}
+
 - (void)signOut {
-    [YTAuth signOut];
-    [self refresh];
+    [self askSignOutStepOneForTarget:2];
 }
 
 - (void)toggleWebLogin {
     if ([YTWebAuth isSignedIn]) {
-        [YTWebAuth signOut];
-        [self refresh];
-
+        [self askSignOutStepOneForTarget:1];
         return;
     }
 
@@ -1046,29 +1104,6 @@ static const CGFloat YTSheetOption = 42;
                     selected:selected
                       picked:^(NSInteger index) {
         [YTSettings setLanguage:[codes objectAtIndex:index]];
-        [self refresh];
-    }];
-}
-
-- (void)pickTheme {
-    NSArray *modes = [NSArray arrayWithObjects:
-        YTThemeSystem, YTThemeLight, YTThemeDark, nil];
-
-    NSMutableArray *titles = [NSMutableArray array];
-
-    for (NSString *mode in modes) {
-        [titles addObject:[YTTheme titleForMode:mode]];
-    }
-
-    NSUInteger found = [modes indexOfObject:[YTTheme mode]];
-    NSInteger selected = (found == NSNotFound) ? 0 : (NSInteger)found;
-
-    [[self sheet] showInView:[self view]
-                       title:YTLoc(@"Тема")
-                     options:titles
-                    selected:selected
-                      picked:^(NSInteger index) {
-        [YTTheme setMode:[modes objectAtIndex:index]];
         [self refresh];
     }];
 }

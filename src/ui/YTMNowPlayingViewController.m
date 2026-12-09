@@ -256,7 +256,7 @@ static UIImage *YTMSliderThumbImage(CGFloat diameter) {
 
     _songTabBtn = [[YTTappableView alloc] initWithFrame:CGRectZero];
     [[_songTabBtn layer] setCornerRadius:13];
-    _songTabLabel = YTLabel(YTMFontDisplayMedium(13), [UIColor whiteColor], 1);
+    _songTabLabel = YTLabel(YTFontMedium(13), [UIColor whiteColor], 1);
     [_songTabLabel setText:@"Трек"];
     [_songTabLabel setTextAlignment:NSTextAlignmentCenter];
     [_songTabBtn addSubview:_songTabLabel];
@@ -264,7 +264,7 @@ static UIImage *YTMSliderThumbImage(CGFloat diameter) {
 
     _videoTabBtn = [[YTTappableView alloc] initWithFrame:CGRectZero];
     [[_videoTabBtn layer] setCornerRadius:13];
-    _videoTabLabel = YTLabel(YTMFontDisplayMedium(13), YTColor(0xCCFFFFFF), 1);
+    _videoTabLabel = YTLabel(YTFontMedium(13), YTColor(0xCCFFFFFF), 1);
     [_videoTabLabel setText:@"Видео"];
     [_videoTabLabel setTextAlignment:NSTextAlignmentCenter];
     [_videoTabBtn addSubview:_videoTabLabel];
@@ -403,7 +403,7 @@ static UIImage *YTMSliderThumbImage(CGFloat diameter) {
 
     for (NSUInteger i = 0; i < [titles count]; i++) {
         YTTappableView *tb = [[YTTappableView alloc] initWithFrame:CGRectZero];
-        UILabel *lbl = YTLabel(YTMFontDisplaySemiBold(13), YTColor(0x99FFFFFF), 1);
+        UILabel *lbl = YTLabel(YTFontSemiBold(13), YTColor(0x99FFFFFF), 1);
         [lbl setTag:101];
         [lbl setText:[titles objectAtIndex:i]];
         [lbl setTextAlignment:NSTextAlignmentCenter];
@@ -433,7 +433,7 @@ static UIImage *YTMSliderThumbImage(CGFloat diameter) {
 
     _lyricsScroll = [[UIScrollView alloc] initWithFrame:CGRectZero];
     [_lyricsScroll setHidden:YES];
-    _lyricsLabel = YTLabel(YTMFontDisplayMedium(18), [UIColor whiteColor], 0);
+    _lyricsLabel = YTLabel(YTFontMedium(17), [UIColor whiteColor], 0);
     [_lyricsScroll addSubview:_lyricsLabel];
     _lyricsFooterLabel = YTLabel(YTFontRegular(12), YTColor(0x88FFFFFF), 2);
     [_lyricsScroll addSubview:_lyricsFooterLabel];
@@ -852,8 +852,9 @@ static UIImage *YTMSliderThumbImage(CGFloat diameter) {
     }
 
     CGFloat y = artY + artSide + 18;
+    CGFloat minTitleH = ceil([[_titleLabel font] lineHeight]);
     CGFloat th = YTTextHeight([_titleLabel text], [_titleLabel font], contentW - 88, 2);
-    if (th < 26) { th = 26; }
+    if (th < minTitleH) { th = minTitleH; }
     [_titleLabel setFrame:CGRectMake(padX, y, contentW - 88, th)];
     [_artistLabel setFrame:CGRectMake(padX, y + th + 3, contentW - 88, 20)];
 

@@ -47,7 +47,7 @@
         [[pill layer] setCornerRadius:8];
         [[pill layer] setBorderWidth:1.0];
 
-        UILabel *label = YTLabel(YTMFontDisplayMedium(14), [YTTheme primaryText], 1);
+        UILabel *label = YTLabel(YTFontMedium(14), [YTTheme primaryText], 1);
         [label setTag:101];
         [label setText:chip.title];
         [label setTextAlignment:NSTextAlignmentCenter];
@@ -101,7 +101,7 @@
         UILabel *label = (UILabel *)[pill viewWithTag:101];
         YTMChip *chip = [_chips objectAtIndex:i];
 
-        CGSize ts = [chip.title sizeWithFont:YTMFontDisplayMedium(14)];
+        CGSize ts = [chip.title sizeWithFont:YTFontMedium(14)];
         CGFloat w = ceil(ts.width) + 26;
         [pill setFrame:CGRectMake(x, y, w, h)];
         [label setFrame:CGRectMake(0, 0, w, h)];
@@ -413,7 +413,7 @@
     [_moreBtn setHighlights:YES];
     [[_moreBtn layer] setCornerRadius:14];
     [[_moreBtn layer] setBorderWidth:1.0];
-    _moreLabel = YTLabel(YTMFontDisplayMedium(12), [YTTheme primaryText], 1);
+    _moreLabel = YTLabel(YTFontMedium(12), [YTTheme primaryText], 1);
     [_moreLabel setTextAlignment:NSTextAlignmentCenter];
     [_moreBtn addSubview:_moreLabel];
     [[self contentView] addSubview:_moreBtn];
@@ -511,7 +511,7 @@
             [[btn layer] setCornerRadius:8];
             [btn setHighlights:YES];
 
-            UILabel *lbl = YTLabel(YTMFontDisplaySemiBold(14), [YTTheme primaryText], 2);
+            UILabel *lbl = YTLabel(YTFontSemiBold(14), [YTTheme primaryText], 2);
             [lbl setText:it.title];
             [lbl setTag:101];
             [btn addSubview:lbl];
@@ -541,7 +541,7 @@
             [stripe setUserInteractionEnabled:NO];
             [tile addSubview:stripe];
 
-            UILabel *lbl = YTLabel(YTMFontDisplayMedium(14), [YTTheme primaryText], 1);
+            UILabel *lbl = YTLabel(YTFontMedium(14), [YTTheme primaryText], 1);
             [lbl setTag:101];
             [lbl setText:it.title];
             [tile addSubview:lbl];
@@ -602,17 +602,18 @@
     if (![_titleLabel isHidden]) {
         CGFloat moreW = 0;
         if (![_moreBtn isHidden]) {
-            CGSize ms = [[_moreLabel text] sizeWithFont:YTMFontDisplayMedium(12)];
+            CGSize ms = [[_moreLabel text] sizeWithFont:YTFontMedium(12)];
             moreW = MAX(52, ceil(ms.width) + 22);
             [_moreBtn setFrame:CGRectMake(box.size.width - 16 - moreW, hdrH - 34, moreW, 28)];
             [_moreLabel setFrame:CGRectMake(0, 0, moreW, 28)];
         }
         CGFloat titleW = box.size.width - 32 - (moreW > 0 ? moreW + 10 : 0);
+        CGFloat th = ceil([[_titleLabel font] lineHeight]);
         if (![_strapLabel isHidden]) {
-            [_strapLabel setFrame:CGRectMake(16, 12, titleW, 14)];
-            [_titleLabel setFrame:CGRectMake(16, 27, titleW, 26)];
+            [_strapLabel setFrame:CGRectMake(16, 10, titleW, 14)];
+            [_titleLabel setFrame:CGRectMake(16, 25, titleW, MAX(26, th))];
         } else {
-            [_titleLabel setFrame:CGRectMake(16, 12, titleW, 26)];
+            [_titleLabel setFrame:CGRectMake(16, 10, titleW, MAX(26, th))];
         }
     }
 
@@ -635,7 +636,7 @@
         CGFloat x = 16;
         for (UIView *v in _views) {
             UILabel *lbl = (UILabel *)[v viewWithTag:101];
-            CGSize ts = [[lbl text] sizeWithFont:YTMFontDisplaySemiBold(14)];
+            CGSize ts = [[lbl text] sizeWithFont:YTFontSemiBold(14)];
             CGFloat w = MAX(108, ceil(ts.width) + 28);
             [v setFrame:CGRectMake(x, 4, w, 46)];
             [lbl setFrame:CGRectMake(12, 4, w - 24, 38)];

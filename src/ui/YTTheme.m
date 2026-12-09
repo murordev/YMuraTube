@@ -25,21 +25,12 @@ UIColor *YTColor(uint32_t argb) {
 @implementation YTTheme
 
 + (NSString *)mode {
-    NSString *saved = [[NSUserDefaults standardUserDefaults] stringForKey:YTThemeKey];
-
-    if ([saved isEqualToString:YTThemeLight] || [saved isEqualToString:YTThemeDark]) {
-        return saved;
-    }
-
+    // Пока принудительно используется только тёмная тема.
     return YTThemeDark;
 }
 
 + (void)setMode:(NSString *)mode {
-    if (mode == nil) {
-        mode = YTThemeSystem;
-    }
-
-    [[NSUserDefaults standardUserDefaults] setObject:mode forKey:YTThemeKey];
+    [[NSUserDefaults standardUserDefaults] setObject:YTThemeDark forKey:YTThemeKey];
     [[NSUserDefaults standardUserDefaults] synchronize];
 
     [[NSNotificationCenter defaultCenter] postNotificationName:YTThemeChangedNotification
@@ -59,49 +50,6 @@ UIColor *YTColor(uint32_t argb) {
 }
 
 + (BOOL)isDark {
-    NSString *mode = [self mode];
-
-    if ([mode isEqualToString:YTThemeLight]) {
-        return NO;
-    }
-
-    if ([mode isEqualToString:YTThemeDark]) {
-        return YES;
-    }
-
-    /**
-     * «Как в системе».
-     *
-     * Спросить систему можно только начиная с iOS 13 — до неё ночного режима
-     * не существует вовсе. Спрашивается он через рантайм: `userInterfaceStyle`
-     * в SDK 9.3 не объявлен, а прямая ссылка на несуществующий на iOS 5
-     * селектор компилятору не понравится.
-     *
-     * Там, где спросить не у кого, ответ — «тёмная». Это не произвол:
-     * в UWP-версии `RequestedTheme` по умолчанию тоже тёмный, и все семь
-     * снимков экрана в её README сделаны в темноте.
-     */
-    UIView *probe = [[UIView alloc] initWithFrame:CGRectZero];
-    SEL selector = NSSelectorFromString(@"traitCollection");
-
-    if ([probe respondsToSelector:selector]) {
-        id traits = [probe valueForKey:@"traitCollection"];
-        SEL styleSelector = NSSelectorFromString(@"userInterfaceStyle");
-
-        if ([traits respondsToSelector:styleSelector]) {
-            NSNumber *style = [traits valueForKey:@"userInterfaceStyle"];
-
-            // 1 — светлая, 2 — тёмная, 0 — «не указано».
-            if ([style integerValue] == 1) {
-                return NO;
-            }
-
-            if ([style integerValue] == 2) {
-                return YES;
-            }
-        }
-    }
-
     return YES;
 }
 

@@ -39,8 +39,8 @@ static UIFont *YTFont(NSString *name, CGFloat size, BOOL heavy) {
 
 UIFont *YTFontRegular(CGFloat size)  { return YTFont(@"Roboto-Regular",  size, NO);  }
 UIFont *YTFontMedium(CGFloat size)   { return YTFont(@"Roboto-Medium",   size, NO);  }
-UIFont *YTFontSemiBold(CGFloat size) { return YTFont(@"YouTubeSans-SemiBold", size, YES); }
-UIFont *YTFontBold(CGFloat size)     { return YTFont(@"YouTubeSans-Bold",     size, YES); }
+UIFont *YTFontSemiBold(CGFloat size) { return YTFont(@"Roboto-SemiBold", size, YES); }
+UIFont *YTFontBold(CGFloat size)     { return YTFont(@"Roboto-Bold",     size, YES); }
 
 UIFont *YTMFontDisplayRegular(CGFloat size)  { return YTFont(@"YouTubeSans-Regular",  size, NO);  }
 UIFont *YTMFontDisplayMedium(CGFloat size)   { return YTFont(@"YouTubeSans-Medium",   size, NO);  }

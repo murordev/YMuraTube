@@ -170,7 +170,7 @@
 
     if (_guestHeader == nil) {
         _guestHeader = [[UIView alloc] initWithFrame:CGRectMake(0, 0, w, 138)];
-        _guestTitle = YTLabel(YTMFontDisplayBold(17), [YTTheme primaryText], 1);
+        _guestTitle = YTLabel(YTFontBold(17), [YTTheme primaryText], 1);
         [_guestTitle setText:@"Войдите в аккаунт Google"];
         [_guestHeader addSubview:_guestTitle];
 
@@ -180,7 +180,7 @@
 
         _loginBtn = [[YTTappableView alloc] initWithFrame:CGRectZero];
         [[_loginBtn layer] setCornerRadius:18];
-        _loginLabel = YTLabel(YTMFontDisplaySemiBold(14), [YTTheme primaryActionForeground], 1);
+        _loginLabel = YTLabel(YTFontSemiBold(14), [YTTheme primaryActionForeground], 1);
         [_loginLabel setText:@"Войти"];
         [_loginLabel setTextAlignment:NSTextAlignmentCenter];
         [_loginBtn addSubview:_loginLabel];

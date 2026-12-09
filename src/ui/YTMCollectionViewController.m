@@ -84,7 +84,7 @@
     [_navBar addSubview:_backBtn];
     [_backBtn setOnTap:^{ [YTNav pop]; }];
 
-    _navTitle = YTLabel(YTMFontDisplayBold(18), [YTTheme primaryText], 1);
+    _navTitle = YTLabel(YTFontSemiBold(18), [YTTheme primaryText], 1);
     [_navTitle setText:(_initialTitle ?: @"")];
     [_navBar addSubview:_navTitle];
 
@@ -186,10 +186,11 @@
     _heroTitle = YTLabel(YTMFontDisplayBold(22), [YTTheme primaryText], 2);
     [_heroTitle setTextAlignment:NSTextAlignmentCenter];
     [_heroTitle setText:(_page.title ?: @"")];
+    CGFloat minHeroH = ceil([[_heroTitle font] lineHeight]);
     CGFloat th = YTTextHeight([_heroTitle text], [_heroTitle font], w - 32, 2);
-    [_heroTitle setFrame:CGRectMake(16, y, w - 32, MAX(26, th))];
+    [_heroTitle setFrame:CGRectMake(16, y, w - 32, MAX(minHeroH, th))];
     [_heroHeader addSubview:_heroTitle];
-    y += MAX(26, th) + 4;
+    y += MAX(minHeroH, th) + 4;
 
     if ([_page.subtitle length] > 0) {
         _heroSub = YTLabel(YTFontRegular(13), [YTTheme secondaryText], 2);
@@ -207,7 +208,7 @@
         _playAllBtn = [[YTTappableView alloc] initWithFrame:CGRectMake((w - 168) / 2.0, y, 168, 40)];
         [_playAllBtn setBackgroundColor:[YTTheme primaryActionBackground]];
         [[_playAllBtn layer] setCornerRadius:20];
-        _playAllLabel = YTLabel(YTMFontDisplaySemiBold(15), [YTTheme primaryActionForeground], 1);
+        _playAllLabel = YTLabel(YTFontSemiBold(15), [YTTheme primaryActionForeground], 1);
         [_playAllLabel setText:@"Слушать"];
         [_playAllLabel setTextAlignment:NSTextAlignmentCenter];
         [_playAllLabel setFrame:CGRectMake(0, 0, 168, 40)];

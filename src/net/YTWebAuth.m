@@ -9,6 +9,10 @@ NSString *const YTWebAuthChangedNotification = @"YTWebAuthChanged";
 /** Под каким именем лежит отложенная веб-сессия. */
 static NSString *const YTWebSessionKey = @"YTWebSessionCookies";
 
+/** Пробовали ли уже добирать `LOGIN_INFO` в этом запуске. */
+static BOOL YTTriedLoginInfo = NO;
+static BOOL YTFetchingLoginInfo = NO;
+
 /**
  * Хранилище берётся по имени в рантайме.
  *
@@ -77,6 +81,29 @@ static NSArray *YTSapisidNames(void) {
 
 + (BOOL)isSignedIn {
     return [[self sapisid] length] > 0;
+}
+
+/**
+ * Рассылает уведомление только при смене состояния входа.
+ *
+ * `keepLoginInfo` зовётся сторожем каждые две секунды, пока открыто окно
+ * входа, и без этой проверки каждый вызов перезагружал бы ленты.
+ */
++ (void)postAuthIfChanged {
+    static BOOL known = NO;
+    static BOOL wasSignedIn = NO;
+
+    BOOL signedIn = [self isSignedIn];
+
+    if (known && signedIn == wasSignedIn) {
+        return;
+    }
+
+    known = YES;
+    wasSignedIn = signedIn;
+
+    [[NSNotificationCenter defaultCenter] postNotificationName:YTWebAuthChangedNotification
+                                                        object:nil];
 }
 
 + (NSString *)authorizationForOrigin:(NSString *)origin {
@@ -231,8 +258,10 @@ static NSArray *YTSessionNames(void) {
     NSLog(@"[YouTube/Вход] Веб-сессия отложена: кук %lu, %@",
           (unsigned long)[kept count], [self sessionReport]);
 
-    [[NSNotificationCenter defaultCenter] postNotificationName:YTWebAuthChangedNotification
-                                                        object:nil];
+    [self postAuthIfChanged];
+
+    // LOGIN_INFO выставляет сам YouTube, а мы туда не ходим, — добираем.
+    [self completeLoginInfo];
 }
 
 + (void)restoreSession {
@@ -267,9 +296,54 @@ static NSArray *YTSessionNames(void) {
           [self sessionReport]);
 
     if ([self isSignedIn]) {
-        [[NSNotificationCenter defaultCenter] postNotificationName:YTWebAuthChangedNotification
-                                                            object:nil];
+        [self postAuthIfChanged];
     }
+}
+
++ (void)completeLoginInfo {
+    if (YTTriedLoginInfo || YTFetchingLoginInfo || ![self isSignedIn]) {
+        return;
+    }
+
+    if ([[self sessionReport] rangeOfString:@"LOGIN_INFO"].location == NSNotFound) {
+        return;
+    }
+
+    YTTriedLoginInfo = YES;
+    YTFetchingLoginInfo = YES;
+
+    dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
+        /**
+         * Обычный заход на youtube.com с уже полученными куками: ответ
+         * выставляет `LOGIN_INFO`, а её кладёт в общее хранилище сам
+         * NSURLConnection.
+         */
+        NSMutableURLRequest *request =
+            [YTNetworkClass(@"NSMutableURLRequest") requestWithURL:
+                [NSURL URLWithString:@"https://www.youtube.com/"]];
+
+        [request setHTTPShouldHandleCookies:YES];
+        [request setValue:@"Mozilla/5.0 (iPhone; CPU iPhone OS 12_5_7 like Mac OS X) "
+                          @"AppleWebKit/605.1.15 (KHTML, like Gecko) Version/12.1.2 "
+                          @"Mobile/15E148 Safari/604.1"
+        forHTTPHeaderField:@"User-Agent"];
+
+        YTHttpResponse *response = [YTHttp send:request bodyLimit:(2 * 1024 * 1024)];
+
+        BOOL nowSigned = [self isSignedIn];
+
+        NSLog(@"[YouTube/Вход] Добираем LOGIN_INFO: HTTP %ld, вход %@, %@",
+              (long)response.statusCode, nowSigned ? @"есть" : @"нет",
+              [self sessionReport]);
+
+        dispatch_async(dispatch_get_main_queue(), ^{
+            YTFetchingLoginInfo = NO;
+
+            [self keepSession];
+
+            [self postAuthIfChanged];
+        });
+    });
 }
 
 @end

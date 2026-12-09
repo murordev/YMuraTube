@@ -218,7 +218,7 @@ static const CGFloat YTSheetOption = 42;
 - (void)setIconName:(NSString *)name {
     _iconName = [name copy];
 
-    [_icon setImage:YTIcon(name)];
+    [_icon setImage:[name hasPrefix:@"ytm_"] ? YTImage(name) : YTIcon(name)];
 }
 
 - (void)setLabelText:(NSString *)text {

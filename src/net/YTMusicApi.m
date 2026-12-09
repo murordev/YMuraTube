@@ -604,6 +604,8 @@ forHTTPHeaderField:@"Accept-Language"];
         [body setObject:params forKey:@"params"];
     }
     NSDictionary *json = [self post:@"browse" body:body queryString:nil ttl:120];
+    NSLog(@"[YMuraTube/API] browse %@ (signedIn=%d) response keys=%@",
+          browseId, [YTWebAuth isSignedIn], [json allKeys]);
     return [self parsePageFromResponse:json browseId:browseId];
 }
 

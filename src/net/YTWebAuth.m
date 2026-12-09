@@ -230,6 +230,9 @@ static NSArray *YTSessionNames(void) {
 
     NSLog(@"[YouTube/Вход] Веб-сессия отложена: кук %lu, %@",
           (unsigned long)[kept count], [self sessionReport]);
+
+    [[NSNotificationCenter defaultCenter] postNotificationName:YTWebAuthChangedNotification
+                                                        object:nil];
 }
 
 + (void)restoreSession {

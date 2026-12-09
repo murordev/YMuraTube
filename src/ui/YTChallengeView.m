@@ -374,6 +374,11 @@ static void YTUseUserAgent(NSString *agent) {
             moved++;
         }
 
+        // Также сразу сохраняем куки в настройки, чтобы сессия пережила перезапуск
+        if (moved > 0) {
+            [YTWebAuth keepSession];
+        }
+
         YTChallengeViewController *screen = weakSelf;
 
         if (screen == nil) {

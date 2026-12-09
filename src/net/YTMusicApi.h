@@ -4,6 +4,13 @@
 
 @interface YTMusicApi : NSObject
 
+/** Выполняет внутренний POST-запрос к music.youtube.com/youtubei/v1/<endpoint> */
++ (NSDictionary *)post:(NSString *)endpoint
+                  body:(NSDictionary *)body
+           queryString:(NSString *)qs
+                   ttl:(NSTimeInterval)ttl;
+
++ (NSString *)bestThumb:(NSDictionary *)container;
 + (YTMPage *)homeWithParams:(NSString *)params;
 + (YTMPage *)homeContinuation:(NSString *)continuation;
 + (YTMPage *)explore;

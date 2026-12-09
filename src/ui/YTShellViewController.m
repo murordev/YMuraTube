@@ -15,6 +15,8 @@
 #import "YTMMiniPlayerBar.h"
 #import "YTMNowPlayingViewController.h"
 #import "YTMSearchViewController.h"
+#import "YTMusicApi.h"
+#import "YTJson.h"
 #import "YTMetrics.h"
 #import "YTRoundedImageView.h"
 #import "YTSettings.h"
@@ -312,7 +314,7 @@
 }
 
 - (void)refreshAccountIcon {
-    BOOL signedIn = [YTAuth isSignedIn];
+    BOOL signedIn = [YTWebAuth isSignedIn] || [YTAuth isSignedIn];
     if (!signedIn) {
         [_accountAvatar setHidden:YES];
         [_accountIcon setHidden:NO];
@@ -320,7 +322,19 @@
     }
 
     YTAsync(^{
-        NSString *avatar = [YTApi accountAvatarUrl];
+        NSString *avatar = nil;
+        if ([YTWebAuth isSignedIn]) {
+            NSDictionary *menu = [YTMusicApi post:@"account/account_menu" body:@{} queryString:nil ttl:300];
+            NSDictionary *header = [YTJson findFirst:@"activeAccountHeaderRenderer" in:menu limit:2000];
+            if (header != nil) {
+                NSDictionary *photo = [YTJson objectIn:header key:@"accountPhoto"];
+                avatar = [YTMusicApi bestThumb:photo];
+            }
+        }
+        if ([avatar length] == 0 && [YTAuth isSignedIn]) {
+            avatar = [YTApi accountAvatarUrl];
+        }
+
         YTMain(^{
             if ([avatar length] > 0) {
                 [_accountAvatar setHidden:NO];

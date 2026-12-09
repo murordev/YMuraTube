@@ -245,7 +245,7 @@
     [[self view] addSubview:_tabBar];
 
     NSArray *icons = @[@"ytm_tab_home", @"ytm_tab_explore", @"ytm_tab_library"];
-    NSArray *titles = @[@"Главная", @"Навигатор", @"Библиотека"];
+    NSArray *titles = @[YTLoc(@"Главная"), YTLoc(@"Навигатор"), YTLoc(@"Библиотека")];
 
     NSMutableArray *buttons = [NSMutableArray array];
     __weak YTShellViewController *weakSelf = self;

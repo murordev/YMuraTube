@@ -1018,6 +1018,13 @@ static const CGFloat YTSheetOption = 42;
 }
 
 - (void)alertView:(UIAlertView *)alertView clickedButtonAtIndex:(NSInteger)buttonIndex {
+    if ([alertView tag] == 999) {
+        if (buttonIndex == 1) {
+            exit(0);
+        }
+        return;
+    }
+
     if (buttonIndex != 1) {
         _pendingSignOutTarget = 0;
         return;
@@ -1117,6 +1124,18 @@ static const CGFloat YTSheetOption = 42;
         [YTSettings setInterfaceLanguage:[codes objectAtIndex:index]];
         [YTStrings reset];
         [self rebuild];
+
+        YTChoiceSheet *restartSheet = [[YTChoiceSheet alloc] initWithFrame:CGRectZero];
+        NSArray *restartOptions = @[YTLoc(@"Перезагрузить"), YTLoc(@"Позже")];
+        [restartSheet showInView:[self view]
+                           title:YTLoc(@"Смена языка")
+                         options:restartOptions
+                        selected:0
+                          picked:^(NSInteger btnIdx) {
+            if (btnIdx == 0) {
+                exit(0);
+            }
+        }];
     }];
 }
 

@@ -116,6 +116,8 @@ static NSString *YTSystemLanguage(void) {
     return @"en";
 }
 
+NSString *const YTInterfaceLanguageChangedNotification = @"YTInterfaceLanguageChanged";
+
 @implementation YTStrings
 
 + (NSArray *)languages {
@@ -133,6 +135,8 @@ static NSString *YTSystemLanguage(void) {
         YTTable = nil;
         YTTableCode = nil;
     }
+    [[NSNotificationCenter defaultCenter] postNotificationName:YTInterfaceLanguageChangedNotification
+                                                        object:nil];
 }
 
 + (BOOL)isRightToLeft {

@@ -8,14 +8,9 @@
 #import "YTWebAuth.h"
 #import "YTPoToken.h"
 #import "YTMetrics.h"
-#import "YTAppIconView.h"
 #import "YTSettings.h"
-#import "YTStreams.h"
 #import "YTSkin.h"
-#import "YTSkinView.h"
 #import "YTTheme.h"
-#import "YTUpdate.h"
-#import "YTUpdatePrompt.h"
 #import "YTUtil.h"
 #import "YTLog.h"
 
@@ -257,8 +252,15 @@ static const CGFloat YTSheetOption = 42;
 }
 
 - (void)applyTheme {
-    [_icon setImage:YTIcon(_iconName)];
-    [_chevron setImage:YTIcon(@"pl_skip")];
+    if ([_iconName hasPrefix:@"ytm_"]) {
+        [_icon setImage:YTTintedImage(YTImage(_iconName), [YTTheme primaryText])];
+    } else {
+        [_icon setImage:YTIcon(_iconName)];
+    }
+    UIImage *chev = YTImage(@"ytm_chevron_right");
+    [_chevron setImage:(chev != nil)
+        ? YTTintedImage(chev, [YTTheme secondaryText])
+        : YTIcon(@"pl_skip")];
 
     /**
      * В объёмном оформлении строка — белая полка на сером фоне.
@@ -728,8 +730,6 @@ static const CGFloat YTSheetOption = 42;
 
     UILabel *_accountSection;
     YTSettingsRow *_poToken;
-    YTSettingsRow *_update;
-    YTSettingsRow *_updateChannel;
 
     /** Поглядывает за состоянием, пока страница открыта. */
     NSTimer *_watch;
@@ -738,20 +738,7 @@ static const CGFloat YTSheetOption = 42;
     YTSettingsRow *_interfaceLanguage;
     YTSettingsRow *_language;
     YTSettingsRow *_theme;
-    YTSettingsRow *_skin;
-    YTSettingsRow *_appIcon;
-    YTSettingsRow *_quality;
     YTSettingsRow *_delivery;
-    YTSettingsRow *_playbackAudio;
-    YTSettingsRow *_downloadAudio;
-    YTSettingsRow *_thumbnails;
-    YTSettingsRow *_sixtyFrames;
-    YTSettingsRow *_channelIcons;
-    YTSettingsRow *_autoFullscreen;
-    YTSettingsRow *_autoplayQueue;
-    YTSettingsRow *_autoplayShorts;
-    YTSettingsRow *_hideShorts;
-    YTSettingsRow *_dislikes;
     YTSettingsRow *_about;
 }
 
@@ -797,11 +784,6 @@ static const CGFloat YTSheetOption = 42;
 
     [[self view] setBackgroundColor:[YTTheme background]];
 
-    /**
-     * Шапка с кнопкой возврата. В оригинале её нет: там Settings — такая же
-     * страница с `Navbar` и `Tabbar`, и назад уводит аппаратная кнопка,
-     * которой на iPhone не бывает. Стрелка повторяет ту, что стоит в поиске.
-     */
     _bar = [[UIView alloc] initWithFrame:CGRectZero];
     [[self view] addSubview:_bar];
 
@@ -826,39 +808,17 @@ static const CGFloat YTSheetOption = 42;
                                                object:nil];
 }
 
-/**
- * Собирает строки экрана.
- *
- * Отдельным методом, а не прямо в загрузке вида: после смены языка
- * надписи нужно построить заново, а собраны они здесь все разом.
- */
 - (void)buildRows {
     __weak YTSettingsViewController *weakSelf = self;
 
     /** Аккаунт. */
     _accountSection = [self sectionTitled:YTLoc(@"Аккаунт")];
 
-    /**
-     * Вход сеансом браузера — второй, независимый от входа по коду.
-     *
-     * Он нужен там, где кода мало: `/player` отдаёт потоки только тому,
-     * кто выглядит как вошедший браузер. Поэтому строка стоит отдельно
-     * и своё состояние показывает сама.
-     */
-    _webLogin = [self rowWithIcon:@"qr" label:YTLoc(@"Вход в браузере") action:^{
+    _webLogin = [self rowWithIcon:@"ytm_account" label:YTLoc(@"Аккаунт Google") action:^{
         [weakSelf toggleWebLogin];
     }];
 
-    /**
-     * Второй вход, и его назначение стоит объяснить прямо здесь.
-     *
-     * Учётную запись открывает QR-код, и всё, что её требует, идёт по
-     * нему. Этот вход — про другое: он оставляет куки, которыми запросы
-     * доказывают, что идут от человека. Без них YouTube время от времени
-     * упирается в проверку «вы не робот» и ролик не отдаёт вовсе.
-     */
-    [_webLogin setHintText:YTLoc(@"Нужен, когда YouTube упирается в проверку "
-                                 @"«вы не робот». Вход по QR-коду её не снимает")];
+    [_webLogin setHintText:@"Плейлисты, лайки, личная лента и защита от проверки «вы не робот»"];
 
     _logout = [self rowWithIcon:@"log_out" label:YTLoc(@"Выйти") action:^{
         [weakSelf signOut];
@@ -867,14 +827,6 @@ static const CGFloat YTSheetOption = 42;
     /** Язык. */
     [self sectionTitled:YTLoc(@"Язык")];
 
-    /**
-     * Языков здесь два, и они про разное.
-     *
-     * Верхний — надписи самого приложения; нижний уходит в `hl` и решает,
-     * на каком языке YouTube пришлёт названия роликов и подписи вроде
-     * «3 часа назад». Их держат порознь намеренно: смотреть с русскими
-     * подписями, а приложение видеть на английском — обычное желание.
-     */
     _interfaceLanguage = [self rowWithIcon:@"languages"
                                      label:YTLoc(@"Язык приложения")
                                     action:^{
@@ -884,195 +836,37 @@ static const CGFloat YTSheetOption = 42;
     [_interfaceLanguage setHintText:YTLoc(@"Надписи на экранах")];
 
     _language = [self rowWithIcon:@"languages"
-                            label:YTLoc(@"Язык YouTube")
+                            label:@"Язык YouTube Music"
                            action:^{
         [weakSelf pickLanguage];
     }];
 
-    [_language setHintText:YTLoc(@"Названия роликов и подписи из ответов")];
-
-    /**
-     * Язык звука — две строки, и это не удвоение ради симметрии.
-     *
-     * Смотрят и скачивают по-разному: дома, на своём языке, ролик можно
-     * слушать в дубляже, а сохранить хочется тот голос, который останется
-     * с файлом навсегда. Поэтому настройки две, и по умолчанию обе
-     * берут язык устройства.
-     */
-    _playbackAudio = [self rowWithIcon:@"languages"
-                                 label:YTLoc(@"Язык звука при просмотре")
-                                action:^{
-        [weakSelf pickPlaybackAudio];
-    }];
-
-    _downloadAudio = [self rowWithIcon:@"languages"
-                                 label:YTLoc(@"Язык звука при скачивании")
-                                action:^{
-        [weakSelf pickDownloadAudio];
-    }];
+    [_language setHintText:@"Названия разделов, чартов и рекомендаций"];
 
     /** Оформление. */
     [self sectionTitled:YTLoc(@"Оформление")];
-
-    /**
-     * Оформление — вторая ось рядом с темой.
-     *
-     * Тема отвечает «светло или темно», оформление — «как нарисовано»,
-     * и выбираются они независимо. Строка ведёт на свою страницу:
-     * список названий тут бесполезен, выбирать надо глазами.
-     */
-    _skin = [self rowWithIcon:@"theme" label:YTLoc(@"Оформление") action:^{
-        [YTNav push:[[YTSkinViewController alloc] init]];
-    }];
 
     _theme = [self rowWithIcon:@"theme" label:YTLoc(@"Тема") action:^{
         [weakSelf pickTheme];
     }];
 
-    /**
-     * Значок и название на рабочем столе — своим экраном: там и выбор
-     * темы, и поле для имени.
-     */
-    _appIcon = [self rowWithIcon:@"theme"
-                           label:YTLoc(@"Значок приложения")
-                          action:^{
-        [YTNav push:[[YTAppIconViewController alloc] init]];
-    }];
+    /** Воспроизведение. */
+    [self sectionTitled:@"Воспроизведение"];
 
-    [_appIcon setHintText:YTLoc(@"Значок из темы Anemone и своё название")];
-
-    /** Видео. */
-    [self sectionTitled:YTLoc(@"Видео")];
-
-    _quality = [self rowWithIcon:@"pl_quality" label:YTLoc(@"Предпочитаемое качество") action:^{
-        [weakSelf pickQuality];
-    }];
-
-    /**
-     * Шестьдесят кадров — переключателем, а не запретом.
-     *
-     * На A4 и A5 такие дорожки обычно рвутся, и по умолчанию мы их
-     * обходим. Но «обычно» — не «всегда»: короткий ролик в 720p60
-     * старая четвёрка иногда тянет, и решать это за человека незачем.
-     * На устройствах посвежее переключатель тоже есть — им бывает
-     * полезно обратное, сбавить ради батареи.
-     */
-    _sixtyFrames = [self rowWithIcon:@"pl_quality"
-                               label:YTLoc(@"Шестьдесят кадров")
-                              action:^{
-        [YTSettings setAllowsSixtyFrames:![YTSettings allowsSixtyFrames]];
-        [weakSelf refresh];
-    }];
-
-    [_sixtyFrames setHintText:[YTSettings prefersThirtyByDevice]
-        ? YTLoc(@"Плавные дорожки; на этом устройстве обычно рвутся, "
-                @"поэтому по умолчанию берутся тридцать")
-        : YTLoc(@"Брать плавные дорожки, когда они у ролика есть")];
-
-    [_sixtyFrames useToggle];
-
-    _delivery = [self rowWithIcon:@"pl_quality" label:YTLoc(@"Способ воспроизведения")
+    _delivery = [self rowWithIcon:@"ytm_music_note" label:YTLoc(@"Способ воспроизведения")
                            action:^{
         [weakSelf pickDelivery];
     }];
 
-    _thumbnails = [self rowWithIcon:@"pl_quality" label:YTLoc(@"Качество превью") action:^{
-        [weakSelf pickThumbnails];
-    }];
-
-    _channelIcons = [self rowWithIcon:@"tab_you" label:YTLoc(@"Значки каналов") action:^{
-        [YTSettings setShowsChannelIcons:![YTSettings showsChannelIcons]];
-        [weakSelf refresh];
-    }];
-
-    [_channelIcons setHintText:YTLoc(@"Кружок автора на карточках")];
-    [_channelIcons useToggle];
-
-    _autoFullscreen = [self rowWithIcon:@"pl_fullscreen"
-                                  label:YTLoc(@"Полный экран при повороте")
-                                 action:^{
-        [YTSettings setAutoFullscreenInLandscape:![YTSettings autoFullscreenInLandscape]];
-        [weakSelf refresh];
-    }];
-
-    [_autoFullscreen setHintText:YTLoc(@"Разворачивать кадр, когда телефон повернули")];
-    [_autoFullscreen useToggle];
-
-    _autoplayQueue = [self rowWithIcon:@"pl_skip"
-                                 label:YTLoc(@"Следующий в плейлисте")
-                                action:^{
-        [YTSettings setAutoplayNextInQueue:![YTSettings autoplayNextInQueue]];
-        [weakSelf refresh];
-    }];
-
-    [_autoplayQueue setHintText:YTLoc(@"Включать следующий ролик, когда нынешний доиграл")];
-    [_autoplayQueue useToggle];
-
-    _autoplayShorts = [self rowWithIcon:@"tab_shorts"
-                                  label:YTLoc(@"Следующий Shorts")
-                                 action:^{
-        [YTSettings setAutoplayNextShort:![YTSettings autoplayNextShort]];
-        [weakSelf refresh];
-    }];
-
-    [_autoplayShorts setHintText:YTLoc(@"Листать самому, когда ролик доиграл; иначе он повторяется")];
-    [_autoplayShorts useToggle];
-
-    _hideShorts = [self rowWithIcon:@"tab_shorts"
-                              label:YTLoc(@"Скрыть Shorts")
-                             action:^{
-        [YTSettings setHidesShorts:![YTSettings hidesShorts]];
-        [weakSelf refresh];
-    }];
-
-    [_hideShorts setHintText:YTLoc(@"Убрать вкладку, таблетку в поиске и вертикальные "
-                                   @"ролики из всех лент")];
-    [_hideShorts useToggle];
-
-    _dislikes = [self rowWithIcon:@"pl_dislike"
-                            label:YTLoc(@"Показывать дизлайки")
-                           action:^{
-        [YTSettings setShowsDislikes:![YTSettings showsDislikes]];
-        [weakSelf refresh];
-    }];
-
-    [_dislikes setHintText:YTLoc(@"Число даёт Return YouTube Dislike: "
-                                 @"сам YouTube его больше не показывает")];
-    [_dislikes useToggle];
-
     /** О программе. */
     [self sectionTitled:YTLoc(@"О программе")];
 
-    _about = [self rowWithIcon:@"info" label:YTLoc(@"Сведения") action:^{
+    _about = [self rowWithIcon:@"info" label:@"О YMuraTube" action:^{
         [YTNav push:[[YTAboutViewController alloc] init]];
     }];
 
-    /**
-     * Выдача PO-токена — не настройка, а инструмент, и стоит он здесь
-     * потому, что это единственное место, куда можно нажать осознанно.
-     * Обычно подготовка идёт сама, перед первым роликом; отсюда её можно
-     * запустить руками и посмотреть по журналу, чем кончилось.
-     */
     _poToken = [self rowWithIcon:@"info" label:YTLoc(@"PO-токен") action:^{
         [[YTPoToken shared] prepare];
-    }];
-
-    /**
-     * Обновление поверх себя — здесь, рядом со сведениями о версии.
-     *
-     * Приложение раздаётся пакетом из своего источника, и до сих пор
-     * ставить его можно было только через Cydia: открыть, обновить
-     * список, найти, нажать. Для сборок, выходящих по нескольку штук
-     * в день, это долгий обряд ради одной кнопки.
-     */
-    _update = [self rowWithIcon:@"pl_reload" label:YTLoc(@"Обновление") action:^{
-        [YTUpdatePrompt checkAloud];
-    }];
-
-    _updateChannel = [self rowWithIcon:@"pl_reload"
-                                 label:YTLoc(@"Канал обновлений")
-                                action:^{
-        [weakSelf pickUpdateChannel];
     }];
 
     [self refresh];
@@ -1083,22 +877,11 @@ static const CGFloat YTSheetOption = 42;
 }
 
 - (void)goBack {
-    NSLog(@"[YouTube/Настройки] Назад");
-
     [YTNav pop];
 }
 
 #pragma mark Состояние
 
-/**
- * Пока страница открыта, две строки поглядываем: вход в сеть и PO-токен.
- *
- * Обе показывают не настройку, а состояние, и оно меняется само:
- * чеканщик поднимается несколько секунд после запуска. Прежде значение
- * ставилось один раз, при сборке страницы, — и человек, зашедший сюда
- * сразу после запуска, навсегда видел «PO-токен: нет», хотя тот давно
- * готов. Раз в секунду — не расход: два обращения к полю.
- */
 - (void)viewWillAppear:(BOOL)animated {
     [super viewWillAppear:animated];
 
@@ -1142,66 +925,23 @@ static const CGFloat YTSheetOption = 42;
         }
     }
 
-    // Выход показывается только вошедшему — вместе со своим заголовком:
-    // раздел из одного пункта, и без пункта в нём ничего не остаётся.
     BOOL signedIn = [YTAuth isSignedIn];
-
     [_logout setHidden:!signedIn];
-
-    // Раздел виден, если есть хоть один вход — или если можно войти.
     [_accountSection setHidden:NO];
 
     [_webLogin setValueText:[YTWebAuth isSignedIn] ? YTLoc(@"Выполнен") : YTLoc(@"Нет")];
     [_poToken setValueText:[[YTPoToken shared] isReady] ? YTLoc(@"Готов") : YTLoc(@"Нет")];
 
-    [_update setValueText:[YTUpdate installedVersion]];
-    [_update setHintText:YTLoc(@"Проверить источник и поставить свежую сборку "
-                               @"поверх нынешней, не открывая Cydia")];
-
-    [_updateChannel setValueText:[YTUpdate usesBeta]
-        ? YTLoc(@"Беты") : YTLoc(@"Выпуски")];
-    [_updateChannel setHintText:[YTUpdate usesBeta]
-        ? YTLoc(@"Сборки по мере правок: выходят часто и пишут подробный журнал")
-        : YTLoc(@"Только проверенные версии")];
+    NSString *ver = [[[NSBundle mainBundle] infoDictionary]
+        objectForKey:@"CFBundleShortVersionString"];
+    [_about setValueText:ver ?: @"1.0.0"];
 
     [_language setValueText:[YTSettings languageTitle:[YTSettings language]]];
     [_interfaceLanguage setValueText:[self interfaceLanguageTitle]];
     [_theme setValueText:[YTTheme titleForMode:[YTTheme mode]]];
 
-    [_skin setValueText:[YTSkin titleFor:[YTSkin current]]];
-    [_skin setHintText:[YTSkin hintFor:[YTSkin current]]];
-    [_quality setValueText:[YTSettings qualityTitle:[YTSettings preferredHeight]]];
     [_delivery setValueText:[YTSettings deliveryTitle:[YTSettings delivery]]];
-
-    // Подсказка меняется вместе с выбором: разница между путями
-    // не та вещь, которую стоит угадывать по названию.
     [_delivery setHintText:[YTSettings deliveryHint:[YTSettings delivery]]];
-
-    [_playbackAudio setValueText:
-        [YTSettings audioLanguageTitle:[YTSettings playbackAudioLanguage]]];
-    [_playbackAudio setHintText:
-        [YTSettings audioLanguageHint:[YTSettings playbackAudioLanguage]]];
-
-    [_downloadAudio setValueText:
-        [YTSettings audioLanguageTitle:[YTSettings downloadAudioLanguage]]];
-    [_downloadAudio setHintText:
-        [YTSettings audioLanguageHint:[YTSettings downloadAudioLanguage]]];
-    [_thumbnails setValueText:[YTSettings thumbnailTitle:[YTSettings thumbnailWidth]]];
-
-    [_sixtyFrames setToggleOn:[YTSettings allowsSixtyFrames]];
-    [_channelIcons setToggleOn:[YTSettings showsChannelIcons]];
-    [_autoFullscreen setToggleOn:[YTSettings autoFullscreenInLandscape]];
-    [_autoplayQueue setToggleOn:[YTSettings autoplayNextInQueue]];
-    [_autoplayShorts setToggleOn:[YTSettings autoplayNextShort]];
-    [_hideShorts setToggleOn:[YTSettings hidesShorts]];
-    [_dislikes setToggleOn:[YTSettings showsDislikes]];
-
-    /**
-     * Спрятали Shorts — прячем и настройку их автолистания: она
-     * относится к разделу, которого больше нет, и висела бы пунктом,
-     * ничего не меняющим.
-     */
-    [_autoplayShorts setHidden:[YTSettings hidesShorts]];
 
     [[self view] setNeedsLayout];
 }
@@ -1213,15 +953,6 @@ static const CGFloat YTSheetOption = 42;
     [self refresh];
 }
 
-/** Входит сеансом браузера либо выходит из него. */
-/**
- * Смена значка и названия.
- *
- * Работу делает помощник с правами root, а `uicache` зовётся уже от нас:
- * список приложений у каждого пользователя свой. Даже после него
- * SpringBoard иногда держит прежний значок в своём кеше — оттого
- * и предложение перезапустить оболочку.
- */
 - (void)toggleWebLogin {
     if ([YTWebAuth isSignedIn]) {
         [YTWebAuth signOut];
@@ -1241,15 +972,6 @@ static const CGFloat YTSheetOption = 42;
     return [[YTChoiceSheet alloc] initWithFrame:CGRectZero];
 }
 
-/**
- * Выбор языка надписей.
- *
- * После выбора экран настроек собирается заново — надписи на нём меняются
- * тут же. Остальные экраны берут новый язык, когда их открывают снова:
- * они строят свои подписи при рождении, и переписывать их на лету значило
- * бы держать ссылку на каждую из них. Полностью — после перезапуска.
- */
-/** Название выбранного языка надписей; для «как в системе» — так и сказано. */
 - (NSString *)interfaceLanguageTitle {
     NSString *chosen = [YTSettings interfaceLanguage];
 
@@ -1266,7 +988,6 @@ static const CGFloat YTSheetOption = 42;
     return chosen;
 }
 
-/** Собирает экран заново — после смены языка надписей. */
 - (void)rebuild {
     for (id piece in _pieces) {
         [(UIView *)piece removeFromSuperview];
@@ -1300,10 +1021,7 @@ static const CGFloat YTSheetOption = 42;
                     selected:selected
                       picked:^(NSInteger index) {
         [YTSettings setInterfaceLanguage:[codes objectAtIndex:index]];
-
-        // Таблица перевода забывается — следующий `YTLoc` возьмёт новую.
         [YTStrings reset];
-
         [self rebuild];
     }];
 }
@@ -1323,7 +1041,7 @@ static const CGFloat YTSheetOption = 42;
     NSInteger selected = (found == NSNotFound) ? 0 : (NSInteger)found;
 
     [[self sheet] showInView:[self view]
-                       title:YTLoc(@"Язык YouTube")
+                       title:@"Язык YouTube Music"
                      options:titles
                     selected:selected
                       picked:^(NSInteger index) {
@@ -1355,116 +1073,6 @@ static const CGFloat YTSheetOption = 42;
     }];
 }
 
-- (void)pickQuality {
-    NSArray *heights = [YTSettings qualityOptions];
-    NSMutableArray *titles = [NSMutableArray array];
-
-    for (NSNumber *height in heights) {
-        NSString *title = [YTSettings qualityTitle:[height integerValue]];
-
-        /**
-         * Ступени выше меры устройства помечаются, но остаются в списке:
-         * запрещать выбор незачем — на A4 они дадут звук без картинки,
-         * а на аппарате посвежее пойдут прекрасно.
-         */
-        if ([YTStreams isBeyondDevice:[height integerValue]]) {
-            title = [title stringByAppendingString:YTLoc(@" — может не пойти")];
-        }
-
-        [titles addObject:title];
-    }
-
-    NSUInteger found = [heights indexOfObject:
-        [NSNumber numberWithInteger:[YTSettings preferredHeight]]];
-
-    NSInteger selected = (found == NSNotFound) ? 0 : (NSInteger)found;
-
-    [[self sheet] showInView:[self view]
-                       title:YTLoc(@"Качество")
-                     options:titles
-                    selected:selected
-                      picked:^(NSInteger index) {
-        [YTSettings setPreferredHeight:[[heights objectAtIndex:index] integerValue]];
-        [self refresh];
-    }];
-}
-
-/** Канал обновлений: те же два, что и у источника в Cydia. */
-- (void)pickUpdateChannel {
-    NSArray *titles = [NSArray arrayWithObjects:
-        YTLoc(@"Выпуски"), YTLoc(@"Беты"), nil];
-
-    NSArray *hints = [NSArray arrayWithObjects:
-        YTLoc(@"Только проверенные версии"),
-        YTLoc(@"Сборки по мере правок: выходят часто и пишут подробный журнал"),
-        nil];
-
-    [[self sheet] showInView:[self view]
-                       title:YTLoc(@"Канал обновлений")
-                     options:titles
-                       hints:hints
-                    selected:([YTUpdate usesBeta] ? 1 : 0)
-                      picked:^(NSInteger index) {
-        [YTUpdate setUsesBeta:(index == 1)];
-
-        [self refresh];
-    }];
-}
-
-/**
- * Выбор языковой дорожки — общий для обеих строк.
- *
- * Пояснения идут в самом списке: разница между «языком устройства»
- * и «языком устройства, можно автодубляж» ровно в одном — берём ли мы
- * синтезированный голос, — и по названиям её не увидеть.
- */
-- (void)pickAudioLanguage:(BOOL)forDownload {
-    NSArray *modes = [YTSettings audioLanguageOptions];
-
-    NSMutableArray *titles = [NSMutableArray array];
-    NSMutableArray *hints = [NSMutableArray array];
-
-    for (NSNumber *mode in modes) {
-        [titles addObject:[YTSettings audioLanguageTitle:[mode integerValue]]];
-        [hints addObject:[YTSettings audioLanguageHint:[mode integerValue]]];
-    }
-
-    YTAudioLanguage now = forDownload
-        ? [YTSettings downloadAudioLanguage] : [YTSettings playbackAudioLanguage];
-
-    NSUInteger found = [modes indexOfObject:[NSNumber numberWithInteger:now]];
-
-    [[self sheet] showInView:[self view]
-                       title:forDownload ? YTLoc(@"Язык звука при скачивании")
-                                         : YTLoc(@"Язык звука при просмотре")
-                     options:titles
-                       hints:hints
-                    selected:(found == NSNotFound ? 0 : (NSInteger)found)
-                      picked:^(NSInteger index) {
-        YTAudioLanguage mode = [[modes objectAtIndex:index] integerValue];
-
-        if (forDownload) {
-            [YTSettings setDownloadAudioLanguage:mode];
-        } else {
-            [YTSettings setPlaybackAudioLanguage:mode];
-        }
-
-        [self refresh];
-    }];
-}
-
-- (void)pickPlaybackAudio {
-    [self pickAudioLanguage:NO];
-}
-
-- (void)pickDownloadAudio {
-    [self pickAudioLanguage:YES];
-}
-
-/**
- * Выбор пути. Подсказка про каждый — прямо в списке: без неё выбирать
- * пришлось бы наугад, а разница между путями не в громкости и не в цвете.
- */
 - (void)pickDelivery {
     NSArray *ways = [YTSettings deliveryOptions];
     NSMutableArray *titles = [NSMutableArray array];
@@ -1484,29 +1092,6 @@ static const CGFloat YTSheetOption = 42;
                     selected:selected
                       picked:^(NSInteger index) {
         [YTSettings setDelivery:[[ways objectAtIndex:index] integerValue]];
-        [self refresh];
-    }];
-}
-
-- (void)pickThumbnails {
-    NSArray *widths = [YTSettings thumbnailOptions];
-    NSMutableArray *titles = [NSMutableArray array];
-
-    for (NSNumber *width in widths) {
-        [titles addObject:[YTSettings thumbnailTitle:[width integerValue]]];
-    }
-
-    NSUInteger found = [widths indexOfObject:
-        [NSNumber numberWithInteger:[YTSettings thumbnailWidth]]];
-
-    NSInteger selected = (found == NSNotFound) ? 0 : (NSInteger)found;
-
-    [[self sheet] showInView:[self view]
-                       title:YTLoc(@"Качество превью")
-                     options:titles
-                    selected:selected
-                      picked:^(NSInteger index) {
-        [YTSettings setThumbnailWidth:[[widths objectAtIndex:index] integerValue]];
         [self refresh];
     }];
 }

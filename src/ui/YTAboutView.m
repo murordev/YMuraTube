@@ -67,7 +67,7 @@
 
     [self addText:@"YMuraTube" font:YTFontSemiBold(22) muted:NO gap:0];
 
-    [self addText:YTLocF(@"Версия %@", version ?: @"0.1")
+    [self addText:YTLocF(@"Версия %@", version ?: @"1.0.0")
              font:YTFontRegular(15) muted:YES gap:4];
 
     [self addText:YTLoc(@"Неофициальный клиент YouTube Music для iOS 5.1 и новее.")

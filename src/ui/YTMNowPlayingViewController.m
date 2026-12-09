@@ -1256,7 +1256,6 @@ static UIImage *YTMSliderThumbImage(CGFloat diameter) {
 
 - (void)handleArtPan:(UIPanGestureRecognizer *)gesture {
     CGPoint translation = [gesture translationInView:[self view]];
-    CGPoint velocity = [gesture velocityInView:[self view]];
     CGRect frame = [_artShadowBox frame];
     CGFloat width = [[self view] bounds].size.width;
 
@@ -1287,7 +1286,7 @@ static UIImage *YTMSliderThumbImage(CGFloat diameter) {
         [_nextArtShadowBox setFrame:nextFrame];
     } else if ([gesture state] == UIGestureRecognizerStateEnded ||
                [gesture state] == UIGestureRecognizerStateCancelled) {
-        BOOL shouldSwipe = ABS(translation.x) > width / 3.0 || ABS(velocity.x) > 600;
+        BOOL shouldSwipe = ABS(translation.x) > width / 3.0;
         BOOL toRight = translation.x > 0;
 
         YTMAudioEngine *engine = [YTMAudioEngine shared];
@@ -1300,7 +1299,7 @@ static UIImage *YTMSliderThumbImage(CGFloat diameter) {
                 [engine playNext];
             }
             CGFloat targetX = toRight ? width : -width;
-            [UIView animateWithDuration:0.25 animations:^{
+            [UIView animateWithDuration:0.2 delay:0 options:UIViewAnimationOptionCurveLinear animations:^{
                 CGRect f = frame;
                 f.origin.x = targetX;
                 [_artShadowBox setFrame:f];
@@ -1313,7 +1312,7 @@ static UIImage *YTMSliderThumbImage(CGFloat diameter) {
                 [self refreshState];
             }];
         } else {
-            [UIView animateWithDuration:0.25 animations:^{
+            [UIView animateWithDuration:0.2 delay:0 options:UIViewAnimationOptionCurveLinear animations:^{
                 CGRect f = frame;
                 f.origin.x = _artPanStartX;
                 [_artShadowBox setFrame:f];

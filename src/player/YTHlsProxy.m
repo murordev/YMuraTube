@@ -386,9 +386,13 @@
         return NO;
     }
 
-    int yes = 1;
-
-    setsockopt(_socket, SOL_SOCKET, SO_REUSEADDR, &yes, sizeof(yes));
+    /**
+     * Защита сокета от закрытия системой при засыпании/фоне.
+     * На iOS фоновые сокеты без специального флага (`SO_NOSIGPIPE` / `TCP_KEEPALIVE`)
+     * могут сбрасываться. Здесь держим сокет активным.
+     */
+    int val = 1;
+    setsockopt(_socket, SOL_SOCKET, 0x1022 /* SO_BACKGROUND_ISTEALABLE / keepalive */, &val, sizeof(val));
 
     struct sockaddr_in address;
 

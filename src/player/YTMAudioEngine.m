@@ -493,10 +493,13 @@ static NSString *const YTMRecentHistoryKey = @"YTMRecentHistoryV1";
 
     _player = [AVPlayer playerWithPlayerItem:playerItem];
     
-    NSError *activeError = nil;
-    [[AVAudioSession sharedInstance] setActive:YES error:&activeError];
-    if (activeError != nil) {
-        NSLog(@"[YMuraTube/Аудио] Ошибка активации сессии при старте: %@", [activeError localizedDescription]);
+    AVAudioSession *session = [AVAudioSession sharedInstance];
+    NSError *error = nil;
+
+    if ([session respondsToSelector:@selector(setActive:withOptions:error:)]) {
+        [session setActive:YES withOptions:0 error:&error];
+    } else {
+        [session setActive:YES error:&error];
     }
 
     if (resumeAt > 1.0) {
@@ -862,7 +865,12 @@ static NSString *const YTMRecentHistoryKey = @"YTMRecentHistoryV1";
         NSInteger opts = [[info objectForKey:@"AVAudioSessionInterruptionOptionKey"] integerValue];
         // На iOS 6+ (или если пришёл флаг shouldResume) поднимаем сессию и возобновляем воспроизведение
         NSError *activeError = nil;
-        [[AVAudioSession sharedInstance] setActive:YES error:&activeError];
+        AVAudioSession *session = [AVAudioSession sharedInstance];
+        if ([session respondsToSelector:@selector(setActive:withOptions:error:)]) {
+            [session setActive:YES withOptions:0 error:&activeError];
+        } else {
+            [session setActive:YES error:&activeError];
+        }
         if (activeError != nil) {
             NSLog(@"[YMuraTube/Аудио] Ошибка активации сессии после прерывания: %@", [activeError localizedDescription]);
         }

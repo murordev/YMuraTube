@@ -13,6 +13,7 @@
 #import "YTImageLoader.h"
 #import "YTMAudioEngine.h"
 #import "YTMiniPlayer.h"
+#import "YTMLaunchOverlay.h"
 #import "YTMModels.h"
 #import "YTMNowPlayingViewController.h"
 #import "YTRoundedImageView.h"
@@ -151,6 +152,8 @@
 
     [self.window setRootViewController:navigation];
     [self.window makeKeyAndVisible];
+
+    [YTMLaunchOverlay playInWindow:self.window];
 
     [[UIApplication sharedApplication] setStatusBarStyle:[YTTheme statusBarStyle]];
 

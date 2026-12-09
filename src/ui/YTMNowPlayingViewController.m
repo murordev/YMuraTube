@@ -323,7 +323,7 @@ static UIImage *YTMSliderThumbImage(CGFloat diameter) {
     _titleRow = [[YTTappableView alloc] initWithFrame:CGRectZero];
     [_titleRow setHighlights:NO];
     [_titleRow setOnTap:^{
-        [weakSelf selectDrawerTab:2];
+        [weakSelf selectDrawerTab:0];
     }];
     [[self view] addSubview:_titleRow];
 
@@ -349,11 +349,18 @@ static UIImage *YTMSliderThumbImage(CGFloat diameter) {
     _ratingPill = [[UIView alloc] initWithFrame:CGRectZero];
     [_ratingPill setBackgroundColor:YTColor(0x18FFFFFF)];
     [[_ratingPill layer] setCornerRadius:18];
+    [_ratingPill setClipsToBounds:NO];
+    [_pillsScroll setClipsToBounds:NO];
     [_pillsScroll addSubview:_ratingPill];
 
     _likeTap = [[YTTappableView alloc] initWithFrame:CGRectZero];
     [_likeTap setHighlights:YES];
-    [_likeTap setOnTap:^{ [[YTMAudioEngine shared] rateCurrent:@"like"]; }];
+    [_likeTap setClipsToBounds:NO];
+    [_likeTap setOnTap:^{
+        BOOL willLike = ![[YTMAudioEngine shared].rating isEqualToString:@"like"];
+        [[YTMAudioEngine shared] rateCurrent:@"like"];
+        [weakSelf animateThumbButton:YES active:willLike];
+    }];
     [_ratingPill addSubview:_likeTap];
 
     _likeIcon = [[UIImageView alloc] initWithFrame:CGRectZero];
@@ -370,7 +377,12 @@ static UIImage *YTMSliderThumbImage(CGFloat diameter) {
 
     _dislikeTap = [[YTTappableView alloc] initWithFrame:CGRectZero];
     [_dislikeTap setHighlights:YES];
-    [_dislikeTap setOnTap:^{ [[YTMAudioEngine shared] rateCurrent:@"dislike"]; }];
+    [_dislikeTap setClipsToBounds:NO];
+    [_dislikeTap setOnTap:^{
+        BOOL willDislike = ![[YTMAudioEngine shared].rating isEqualToString:@"dislike"];
+        [[YTMAudioEngine shared] rateCurrent:@"dislike"];
+        [weakSelf animateThumbButton:NO active:willDislike];
+    }];
     [_ratingPill addSubview:_dislikeTap];
 
     _dislikeIcon = [[UIImageView alloc] initWithFrame:CGRectZero];
@@ -508,7 +520,7 @@ static UIImage *YTMSliderThumbImage(CGFloat diameter) {
 
     _drawerClosedTitle = YTLabel(YTFontMedium(14), YTColor(0xDCE2EC), 1);
     [_drawerClosedTitle setTextAlignment:NSTextAlignmentCenter];
-    [_drawerClosedTitle setText:@"Далее • Похожие"];
+    [_drawerClosedTitle setText:@"Далее"];
     [_drawerGripTap addSubview:_drawerClosedTitle];
 
     _drawerTabsBar = [[UIView alloc] initWithFrame:CGRectZero];
@@ -526,7 +538,7 @@ static UIImage *YTMSliderThumbImage(CGFloat diameter) {
         [lbl setTextAlignment:NSTextAlignmentCenter];
         [tb addSubview:lbl];
 
-        if (i == 1) {
+        if (i == 1 || i == 2) {
             [tb setUserInteractionEnabled:NO];
             [lbl setTextColor:YTColor(0x3DFFFFFF)];
         } else {
@@ -588,7 +600,7 @@ static UIImage *YTMSliderThumbImage(CGFloat diameter) {
 #pragma mark Логика шторки
 
 - (void)selectDrawerTab:(NSInteger)tab {
-    if (tab == 1) {
+    if (tab == 1 || tab == 2) {
         return;
     }
     if (_drawerOpen && _drawerTab == tab) {
@@ -625,7 +637,7 @@ static UIImage *YTMSliderThumbImage(CGFloat diameter) {
     for (NSUInteger i = 0; i < [_drawerTabButtons count]; i++) {
         YTTappableView *tb = [_drawerTabButtons objectAtIndex:i];
         UILabel *lbl = (UILabel *)[tb viewWithTag:101];
-        if (i == 1) {
+        if (i == 1 || i == 2) {
             [lbl setTextColor:YTColor(0x3DFFFFFF)];
             continue;
         }
@@ -699,7 +711,7 @@ static UIImage *YTMSliderThumbImage(CGFloat diameter) {
     if ([eng.queueTitle length] > 0) {
         [_drawerClosedTitle setText:eng.queueTitle];
     } else {
-        [_drawerClosedTitle setText:@"Далее • Похожие"];
+        [_drawerClosedTitle setText:@"Далее"];
     }
 
     if (![_lastArtUrl isEqualToString:item.thumbnail]) {
@@ -883,7 +895,6 @@ static UIImage *YTMSliderThumbImage(CGFloat diameter) {
                                               cancelButtonTitle:@"Отмена"
                                          destructiveButtonTitle:nil
                                               otherButtonTitles:@"Скопировать ссылку",
-                                                                @"Похожие треки",
                                                                 @"Остановить плеер",
                                                                 nil];
     [sheet showInView:[self view]];
@@ -895,10 +906,96 @@ static UIImage *YTMSliderThumbImage(CGFloat diameter) {
         NSString *link = [NSString stringWithFormat:@"https://music.youtube.com/watch?v=%@", cur.videoId];
         [[UIPasteboard generalPasteboard] setString:link];
     } else if (buttonIndex == 1) {
-        [self selectDrawerTab:2];
-    } else if (buttonIndex == 2) {
         [[YTMAudioEngine shared] stop];
         [self dismissViewControllerAnimated:YES completion:nil];
+    }
+}
+
+#pragma mark Анимация лайка (like_tap_feedback)
+
+- (void)animateThumbButton:(BOOL)isLike active:(BOOL)active {
+    UIImageView *icon = isLike ? _likeIcon : _dislikeIcon;
+    UIView *host = isLike ? _likeTap : _dislikeTap;
+    if (icon == nil || host == nil) {
+        return;
+    }
+
+    [[icon layer] removeAllAnimations];
+
+    if (!active) {
+        CAKeyframeAnimation *popOff = [CAKeyframeAnimation animationWithKeyPath:@"transform.scale"];
+        [popOff setValues:@[@1.0, @0.84, @1.0]];
+        [popOff setDuration:0.22];
+        [[icon layer] addAnimation:popOff forKey:@"thumbOff"];
+        return;
+    }
+
+    // Ключевые кадры из оригинального like_tap_feedback.json (масштаб + покачивание)
+    CAKeyframeAnimation *scale = [CAKeyframeAnimation animationWithKeyPath:@"transform.scale"];
+    [scale setValues:@[@0.5, @1.32, @0.92, @1.0]];
+    [scale setKeyTimes:@[@0.0, @0.32, @0.68, @1.0]];
+    [scale setDuration:0.48];
+    [[icon layer] addAnimation:scale forKey:@"thumbScale"];
+
+    CGFloat dir = isLike ? 1.0 : -1.0;
+    CAKeyframeAnimation *rot = [CAKeyframeAnimation animationWithKeyPath:@"transform.rotation.z"];
+    [rot setValues:@[
+        @(0.226 * dir),   // +13°
+        @(-0.192 * dir),  // -11°
+        @(0.122 * dir),   // +7°
+        @(0.0)
+    ]];
+    [rot setKeyTimes:@[@0.0, @0.34, @0.68, @1.0]];
+    [rot setDuration:0.50];
+    [[icon layer] addAnimation:rot forKey:@"thumbRot"];
+
+    // 5 радиальных лучей вспышки под углом 72° (как Shape Layer 8..19 в like_tap_feedback.json)
+    if (isLike) {
+        CGPoint center = [icon center];
+        for (int i = 0; i < 5; i++) {
+            double deg = -90.0 + i * 72.0;
+            double rad = deg * M_PI / 180.0;
+            double cs = cos(rad);
+            double sn = sin(rad);
+
+            UIBezierPath *rayPath = [UIBezierPath bezierPath];
+            [rayPath moveToPoint:CGPointMake(center.x + cs * 10.0, center.y + sn * 10.0)];
+            [rayPath addLineToPoint:CGPointMake(center.x + cs * 21.0, center.y + sn * 21.0)];
+
+            CAShapeLayer *ray = [CAShapeLayer layer];
+            [ray setPath:[rayPath CGPath]];
+            [ray setStrokeColor:[[UIColor whiteColor] CGColor]];
+            [ray setLineWidth:2.0];
+            [ray setLineCap:kCALineCapRound];
+            [ray setFillColor:[[UIColor clearColor] CGColor]];
+            [[host layer] addSublayer:ray];
+
+            CABasicAnimation *endAnim = [CABasicAnimation animationWithKeyPath:@"strokeEnd"];
+            [endAnim setFromValue:@0.0];
+            [endAnim setToValue:@1.0];
+
+            CABasicAnimation *startAnim = [CABasicAnimation animationWithKeyPath:@"strokeStart"];
+            [startAnim setFromValue:@0.0];
+            [startAnim setToValue:@1.0];
+            [startAnim setBeginTime:0.12];
+
+            CABasicAnimation *fade = [CABasicAnimation animationWithKeyPath:@"opacity"];
+            [fade setFromValue:@1.0];
+            [fade setToValue:@0.0];
+            [fade setBeginTime:0.22];
+
+            CAAnimationGroup *grp = [CAAnimationGroup animation];
+            [grp setAnimations:@[endAnim, startAnim, fade]];
+            [grp setDuration:0.44];
+            [grp setFillMode:kCAFillModeForwards];
+            [grp setRemovedOnCompletion:NO];
+            [ray addAnimation:grp forKey:@"burst"];
+
+            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.48 * NSEC_PER_SEC)),
+                           dispatch_get_main_queue(), ^{
+                [ray removeFromSuperlayer];
+            });
+        }
     }
 }
 

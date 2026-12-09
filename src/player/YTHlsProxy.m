@@ -520,11 +520,21 @@
                     NSLog(@"[YouTube/Прокси] Соединение не принято: %s", strerror(failure));
                 }
 
-                if (failure == EBADF) {
-                    // Сокет умер в фоне — пробуем переподнять порт
+                if (failure == EBADF || failure == EINVAL || failure == ENOTSOCK) {
+                    // Сокет умер в фоне — принудительно пересоздаем слушающий сокет
                     @synchronized (self) {
+                        if (_socket == listener) {
+                            close(_socket);
+                            _socket = -1;
+                        }
                         [self openPort];
-                        if (_socket != listener && _socket > 0) {
+                        if (_socket > 0 && _socket != listener) {
+                            // Запускаем новый цикл принятия на новом сокете
+                            _thread = [[NSThread alloc] initWithTarget:self
+                                                              selector:@selector(acceptLoop:)
+                                                                object:[NSNumber numberWithInt:_socket]];
+                            [_thread setName:@"ru.ymuratube.app.proxy"];
+                            [_thread start];
                             return;
                         }
                     }

@@ -119,6 +119,10 @@
 		<string>Assets/Roboto-Medium.ttf</string>
 		<string>Assets/Roboto-SemiBold.ttf</string>
 		<string>Assets/Roboto-Bold.ttf</string>
+		<string>Assets/YouTubeSans-Regular.ttf</string>
+		<string>Assets/YouTubeSans-Medium.ttf</string>
+		<string>Assets/YouTubeSans-SemiBold.ttf</string>
+		<string>Assets/YouTubeSans-Bold.ttf</string>
 	</array>
 	<!--
 	    Экраны запуска.

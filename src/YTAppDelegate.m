@@ -11,7 +11,10 @@
 #import "YTNSig.h"
 #import "YTPoToken.h"
 #import "YTImageLoader.h"
+#import "YTMAudioEngine.h"
 #import "YTMiniPlayer.h"
+#import "YTMModels.h"
+#import "YTMNowPlayingViewController.h"
 #import "YTRoundedImageView.h"
 #import "YTShellViewController.h"
 #import "YTTheme.h"
@@ -220,14 +223,40 @@
  * заблокированном экране без этого были бы мертвы.
  */
 - (void)remoteControlReceivedWithEvent:(UIEvent *)event {
-    if ([event type] != UIEventTypeRemoteControl || ![YTMiniPlayer isActive]) {
+    if ([event type] != UIEventTypeRemoteControl) {
+        return;
+    }
+
+    YTMAudioEngine *eng = [YTMAudioEngine shared];
+    if ([eng hasActiveTrack]) {
+        switch ([event subtype]) {
+            case UIEventSubtypeRemoteControlPlay:
+                [eng play];
+                break;
+            case UIEventSubtypeRemoteControlPause:
+                [eng pause];
+                break;
+            case UIEventSubtypeRemoteControlTogglePlayPause:
+                [eng togglePlayPause];
+                break;
+            case UIEventSubtypeRemoteControlNextTrack:
+                [eng playNext];
+                break;
+            case UIEventSubtypeRemoteControlPreviousTrack:
+                [eng playPrevious];
+                break;
+            default:
+                break;
+        }
+        return;
+    }
+
+    if (![YTMiniPlayer isActive]) {
         return;
     }
 
     switch ([event subtype]) {
         case UIEventSubtypeRemoteControlPlay:
-            // «Играй» и «стой» приходят порознь: переключателем их
-            // обрабатывать нельзя, повторное «играй» ставило бы паузу.
             if (![YTMiniPlayer isPlaying]) {
                 [YTMiniPlayer togglePlay];
             }
@@ -336,9 +365,14 @@
         return NO;
     }
 
-    NSLog(@"[YouTube] Открываем по ссылке: %@", videoId);
+    NSLog(@"[YMuraTube] Открываем по ссылке: %@", videoId);
 
-    [YTNav openVideo:videoId title:@""];
+    YTMItem *item = [[YTMItem alloc] init];
+    item.kind = YTMItemSong;
+    item.videoId = videoId;
+    item.title = @"YouTube Music";
+    [[YTMAudioEngine shared] playItem:item];
+    [YTMNowPlayingViewController presentFrom:[YTNav controller]];
 
     return YES;
 }

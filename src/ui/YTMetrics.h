@@ -29,6 +29,11 @@ UIFont *YTFontMedium(CGFloat size);
 UIFont *YTFontSemiBold(CGFloat size);
 UIFont *YTFontBold(CGFloat size);
 
+UIFont *YTMFontDisplayRegular(CGFloat size);
+UIFont *YTMFontDisplayMedium(CGFloat size);
+UIFont *YTMFontDisplaySemiBold(CGFloat size);
+UIFont *YTMFontDisplayBold(CGFloat size);
+
 #pragma mark Значки
 
 /**

@@ -100,6 +100,8 @@ static void (^YTCommandPlay)(void) = nil;
 static void (^YTCommandPause)(void) = nil;
 static void (^YTCommandSkip)(NSTimeInterval) = nil;
 static void (^YTCommandSeek)(NSTimeInterval) = nil;
+static void (^YTCommandNext)(void) = nil;
+static void (^YTCommandPrev)(void) = nil;
 
 /** Заведены ли уже обработчики в центре команд — заводим один раз. */
 static BOOL YTCommandsWired = NO;
@@ -114,6 +116,23 @@ static const NSTimeInterval YTCommandStep = 10.0;
     YTCommandPlay = [play copy];
     YTCommandPause = [pause copy];
     YTCommandSkip = [skip copy];
+    YTCommandNext = nil;
+    YTCommandPrev = nil;
+    YTCommandSeek = [seekTo copy];
+
+    [self wireCommands];
+}
+
++ (void)takeCommandsPlay:(void (^)(void))play
+                   pause:(void (^)(void))pause
+                    next:(void (^)(void))next
+                    prev:(void (^)(void))prev
+                  seekTo:(void (^)(NSTimeInterval seconds))seekTo {
+    YTCommandPlay = [play copy];
+    YTCommandPause = [pause copy];
+    YTCommandSkip = nil;
+    YTCommandNext = [next copy];
+    YTCommandPrev = [prev copy];
     YTCommandSeek = [seekTo copy];
 
     [self wireCommands];
@@ -123,6 +142,8 @@ static const NSTimeInterval YTCommandStep = 10.0;
     YTCommandPlay = nil;
     YTCommandPause = nil;
     YTCommandSkip = nil;
+    YTCommandNext = nil;
+    YTCommandPrev = nil;
     YTCommandSeek = nil;
 
     [self enableCommands:NO];
@@ -220,6 +241,26 @@ static const NSTimeInterval YTCommandStep = 10.0;
         return MPRemoteCommandHandlerStatusSuccess;
     }];
 
+    [[center nextTrackCommand] addTargetWithHandler:^MPRemoteCommandHandlerStatus(id event) {
+        if (YTCommandNext == nil) {
+            return MPRemoteCommandHandlerStatusNoSuchContent;
+        }
+
+        YTCommandNext();
+
+        return MPRemoteCommandHandlerStatusSuccess;
+    }];
+
+    [[center previousTrackCommand] addTargetWithHandler:^MPRemoteCommandHandlerStatus(id event) {
+        if (YTCommandPrev == nil) {
+            return MPRemoteCommandHandlerStatusNoSuchContent;
+        }
+
+        YTCommandPrev();
+
+        return MPRemoteCommandHandlerStatusSuccess;
+    }];
+
     /**
      * Перетаскивание ползунка — с iOS 9.1. На системах постарше команды
      * попросту нет, и ползунок на замке остаётся указателем.
@@ -272,8 +313,8 @@ static const NSTimeInterval YTCommandStep = 10.0;
     [[center skipForwardCommand] setEnabled:(enabled && YTCommandSkip != nil)];
     [[center skipBackwardCommand] setEnabled:(enabled && YTCommandSkip != nil)];
 
-    [[center nextTrackCommand] setEnabled:NO];
-    [[center previousTrackCommand] setEnabled:NO];
+    [[center nextTrackCommand] setEnabled:(enabled && YTCommandNext != nil)];
+    [[center previousTrackCommand] setEnabled:(enabled && YTCommandPrev != nil)];
 
     if ([center respondsToSelector:@selector(changePlaybackPositionCommand)]) {
         [[center changePlaybackPositionCommand]

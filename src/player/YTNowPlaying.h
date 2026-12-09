@@ -58,6 +58,12 @@
                     skip:(void (^)(NSTimeInterval seconds))skip
                   seekTo:(void (^)(NSTimeInterval seconds))seekTo;
 
++ (void)takeCommandsPlay:(void (^)(void))play
+                   pause:(void (^)(void))pause
+                    next:(void (^)(void))next
+                    prev:(void (^)(void))prev
+                  seekTo:(void (^)(NSTimeInterval seconds))seekTo;
+
 /** Снимает кнопки — играть больше нечему. */
 + (void)releaseCommands;
 

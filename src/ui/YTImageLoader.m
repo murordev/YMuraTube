@@ -302,9 +302,19 @@ static CGFloat YTMaxDecodeWidth(void) {
  * к исходному адресу.
  */
 + (NSString *)sized:(NSString *)url pixelWidth:(CGFloat)width {
-    // Кружок канала: сторона зашита в адрес как «=s88-…».
+    // Кружок канала и обложки альбомов: `=s88-…` или `=w120-h120-…`.
     if ([url rangeOfString:@"ggpht.com"].location != NSNotFound ||
         [url rangeOfString:@"googleusercontent.com"].location != NSNotFound) {
+
+        NSRange wMarker = [url rangeOfString:@"=w" options:NSBackwardsSearch];
+        if (wMarker.location != NSNotFound) {
+            NSInteger side = 120;
+            if (width > 300) { side = 544; }
+            else if (width > 120) { side = 240; }
+
+            return [NSString stringWithFormat:@"%@=w%ld-h%ld-l90-rj",
+                    [url substringToIndex:wMarker.location], (long)side, (long)side];
+        }
 
         NSRange marker = [url rangeOfString:@"=s" options:NSBackwardsSearch];
 
@@ -313,7 +323,8 @@ static CGFloat YTMaxDecodeWidth(void) {
         }
 
         NSInteger side = 88;
-        if (width > 176) { side = 240; }
+        if (width > 300) { side = 544; }
+        else if (width > 176) { side = 240; }
         else if (width > 88) { side = 176; }
 
         return [NSString stringWithFormat:@"%@=s%ld-c-k-c0x00ffffff-no-rj",

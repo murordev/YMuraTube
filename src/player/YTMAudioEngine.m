@@ -492,6 +492,13 @@ static NSString *const YTMRecentHistoryKey = @"YTMRecentHistoryV1";
                                                object:playerItem];
 
     _player = [AVPlayer playerWithPlayerItem:playerItem];
+    
+    NSError *activeError = nil;
+    [[AVAudioSession sharedInstance] setActive:YES error:&activeError];
+    if (activeError != nil) {
+        NSLog(@"[YMuraTube/Аудио] Ошибка активации сессии при старте: %@", [activeError localizedDescription]);
+    }
+
     if (resumeAt > 1.0) {
         [_player seekToTime:CMTimeMakeWithSeconds(resumeAt, 600)];
     }

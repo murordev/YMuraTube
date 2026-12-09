@@ -121,6 +121,10 @@ static UIImage *YTMSliderThumbImage(CGFloat diameter) {
     YTRoundedImageView *_artworkView;
     AVPlayerLayer *_videoLayer;
     NSString *_lastArtUrl;
+    UIPanGestureRecognizer *_artPan;
+    CGFloat _artPanStartX;
+    UIView *_nextArtShadowBox;
+    YTRoundedImageView *_nextArtworkView;
 
     // Инфо слева
     YTTappableView *_titleRow;
@@ -319,6 +323,23 @@ static UIImage *YTMSliderThumbImage(CGFloat diameter) {
     [_artworkView setCornerRadius:10];
     [_artworkView setPlaceholderColor:YTColor(0x1EFFFFFF)];
     [_artShadowBox addSubview:_artworkView];
+
+    _nextArtShadowBox = [[UIView alloc] initWithFrame:CGRectZero];
+    [[_nextArtShadowBox layer] setShadowColor:[[UIColor blackColor] CGColor]];
+    [[_nextArtShadowBox layer] setShadowOpacity:0.45];
+    [[_nextArtShadowBox layer] setShadowRadius:16];
+    [[_nextArtShadowBox layer] setShadowOffset:CGSizeMake(0, 8)];
+    [_nextArtShadowBox setHidden:YES];
+    [[self view] addSubview:_nextArtShadowBox];
+
+    _nextArtworkView = [[YTRoundedImageView alloc] initWithFrame:CGRectZero];
+    [_nextArtworkView setCornerRadius:10];
+    [_nextArtworkView setPlaceholderColor:YTColor(0x1EFFFFFF)];
+    [_nextArtShadowBox addSubview:_nextArtworkView];
+
+    _artPan = [[UIPanGestureRecognizer alloc] initWithTarget:self action:@selector(handleArtPan:)];
+    [_artShadowBox addGestureRecognizer:_artPan];
+    [_artShadowBox setUserInteractionEnabled:YES];
 
     _titleRow = [[YTTappableView alloc] initWithFrame:CGRectZero];
     [_titleRow setHighlights:NO];
@@ -1231,6 +1252,81 @@ static UIImage *YTMSliderThumbImage(CGFloat diameter) {
     [_repeatDot setFrame:CGRectMake((smallBtn - 4) / 2.0, smallBtn - 7, 4, 4)];
 
     [self layoutDrawerFrame];
+}
+
+- (void)handleArtPan:(UIPanGestureRecognizer *)gesture {
+    CGPoint translation = [gesture translationInView:[self view]];
+    CGPoint velocity = [gesture velocityInView:[self view]];
+    CGRect frame = [_artShadowBox frame];
+    CGFloat width = [[self view] bounds].size.width;
+
+    if ([gesture state] == UIGestureRecognizerStateBegan) {
+        _artPanStartX = frame.origin.x;
+        BOOL prev = translation.x > 0;
+        YTMAudioEngine *engine = [YTMAudioEngine shared];
+        NSInteger idx = engine.currentIndex;
+        NSInteger targetIdx = prev ? idx - 1 : idx + 1;
+        if (targetIdx >= 0 && targetIdx < [engine.queue count]) {
+            YTMItem *nextItem = [engine.queue objectAtIndex:targetIdx];
+            [YTImageLoader loadInto:_nextArtworkView url:nextItem.thumbnail targetWidth:544];
+            CGRect nextFrame = frame;
+            nextFrame.origin.x = prev ? (frame.origin.x - width) : (frame.origin.x + width);
+            [_nextArtShadowBox setFrame:nextFrame];
+            [_nextArtworkView setFrame:CGRectMake(0, 0, frame.size.width, frame.size.height)];
+            [_nextArtShadowBox setHidden:NO];
+        }
+    } else if ([gesture state] == UIGestureRecognizerStateChanged) {
+        CGRect newFrame = frame;
+        newFrame.origin.x = _artPanStartX + translation.x;
+        [_artShadowBox setFrame:newFrame];
+
+        BOOL prev = translation.x > 0;
+        CGRect nextFrame = [_nextArtShadowBox frame];
+        CGFloat baseNextX = prev ? (_artPanStartX - width) : (_artPanStartX + width);
+        nextFrame.origin.x = baseNextX + translation.x;
+        [_nextArtShadowBox setFrame:nextFrame];
+    } else if ([gesture state] == UIGestureRecognizerStateEnded ||
+               [gesture state] == UIGestureRecognizerStateCancelled) {
+        BOOL shouldSwipe = ABS(translation.x) > width / 3.0 || ABS(velocity.x) > 600;
+        BOOL toRight = translation.x > 0;
+
+        YTMAudioEngine *engine = [YTMAudioEngine shared];
+        BOOL hasTarget = toRight ? (engine.currentIndex > 0) : (engine.currentIndex + 1 < [engine.queue count]);
+
+        if (shouldSwipe && hasTarget) {
+            if (toRight) {
+                [engine playPrevious];
+            } else {
+                [engine playNext];
+            }
+            CGFloat targetX = toRight ? width : -width;
+            [UIView animateWithDuration:0.25 animations:^{
+                CGRect f = frame;
+                f.origin.x = targetX;
+                [_artShadowBox setFrame:f];
+
+                CGRect nf = [_nextArtShadowBox frame];
+                nf.origin.x = _artPanStartX;
+                [_nextArtShadowBox setFrame:nf];
+            } completion:^(BOOL finished) {
+                [_nextArtShadowBox setHidden:YES];
+                [self refreshState];
+            }];
+        } else {
+            [UIView animateWithDuration:0.25 animations:^{
+                CGRect f = frame;
+                f.origin.x = _artPanStartX;
+                [_artShadowBox setFrame:f];
+
+                BOOL prev = translation.x > 0;
+                CGRect nf = [_nextArtShadowBox frame];
+                nf.origin.x = prev ? (_artPanStartX - width) : (_artPanStartX + width);
+                [_nextArtShadowBox setFrame:nf];
+            } completion:^(BOOL finished) {
+                [_nextArtShadowBox setHidden:YES];
+            }];
+        }
+    }
 }
 
 @end

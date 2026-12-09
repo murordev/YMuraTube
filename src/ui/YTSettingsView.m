@@ -66,6 +66,7 @@ static const CGFloat YTSheetOption = 42;
 - (void)useToggle;
 - (void)setToggleOn:(BOOL)on;
 - (void)setDisabled:(BOOL)disabled;
+- (void)setLinkColor:(BOOL)isLink fullColorIcon:(BOOL)fullColor;
 
 - (CGFloat)preferredHeight;
 - (CGFloat)preferredHeightForWidth:(CGFloat)width;
@@ -88,6 +89,8 @@ static const CGFloat YTSheetOption = 42;
     BOOL _showsToggle;
     BOOL _toggleOn;
     BOOL _disabled;
+    BOOL _isLink;
+    BOOL _fullColorIcon;
 }
 
 - (id)initWithFrame:(CGRect)frame {
@@ -245,6 +248,12 @@ static const CGFloat YTSheetOption = 42;
     [self setNeedsLayout];
 }
 
+- (void)setLinkColor:(BOOL)isLink fullColorIcon:(BOOL)fullColor {
+    _isLink = isLink;
+    _fullColorIcon = fullColor;
+    [self applyTheme];
+}
+
 - (void)useToggle {
     _showsToggle = YES;
 
@@ -269,6 +278,8 @@ static const CGFloat YTSheetOption = 42;
 
     if (_disabled) {
         [_icon setImage:YTTintedImage(rawIcon, [YTTheme mutedText])];
+    } else if (_fullColorIcon) {
+        [_icon setImage:rawIcon];
     } else if ([_iconName hasPrefix:@"ytm_"]) {
         [_icon setImage:YTTintedImage(rawIcon, [YTTheme primaryText])];
     } else {
@@ -287,7 +298,8 @@ static const CGFloat YTSheetOption = 42;
         [self setBackgroundColor:[UIColor clearColor]];
     }
 
-    [_label setTextColor:_disabled ? [YTTheme mutedText] : [YTTheme primaryText]];
+    [_label setTextColor:_disabled ? [YTTheme mutedText]
+                                   : (_isLink ? [YTTheme accentBlue] : [YTTheme primaryText])];
     [_hint setTextColor:_disabled ? [YTTheme mutedText] : [YTTheme secondaryText]];
     [_value setTextColor:_disabled ? [YTTheme mutedText] : [YTTheme secondaryText]];
 
@@ -890,6 +902,30 @@ static const CGFloat YTSheetOption = 42;
     _poToken = [self rowWithIcon:@"info" label:YTLoc(@"PO-токен") action:^{
         [[YTPoToken shared] prepare];
     }];
+
+    /** Разработчик. */
+    [self sectionTitled:@"Разработчик"];
+
+    YTSettingsRow *devRow = [self rowWithIcon:@"ytm_account"
+                                        label:@"Разработчик: murordev"
+                                       action:nil];
+    [devRow setHighlights:NO];
+
+    YTSettingsRow *tgRow = [self rowWithIcon:@"ytm_tg"
+                                       label:@"TG: @murordev"
+                                      action:^{
+        [[UIApplication sharedApplication]
+            openURL:[NSURL URLWithString:@"https://t.me/murordev"]];
+    }];
+    [tgRow setLinkColor:YES fullColorIcon:YES];
+
+    YTSettingsRow *ghRow = [self rowWithIcon:@"ytm_github"
+                                       label:@"GitHub"
+                                      action:^{
+        [[UIApplication sharedApplication]
+            openURL:[NSURL URLWithString:@"https://github.com/murordev"]];
+    }];
+    [ghRow setLinkColor:YES fullColorIcon:YES];
 
     [self refresh];
 }

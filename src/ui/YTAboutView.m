@@ -73,8 +73,18 @@
     [self addText:YTLoc(@"Неофициальный клиент YouTube Music для iOS 5.1 и новее.")
              font:YTFontRegular(15) muted:YES gap:18];
 
-    [self addText:@"Разработчик: muror"
+    [self addText:@"Разработчик: murordev"
              font:YTFontRegular(15) muted:NO gap:22];
+
+    [self addIconLink:@"TG: @murordev"
+                 icon:@"ytm_tg"
+                  url:@"https://t.me/murordev"
+                  gap:12];
+
+    [self addIconLink:@"GitHub"
+                 icon:@"ytm_github"
+                  url:@"https://github.com/murordev"
+                  gap:10];
 
     [self addText:YTLocF(@"Система: iOS %@", system)
              font:YTFontRegular(13) muted:YES gap:26];
@@ -119,6 +129,26 @@
     [self addAction:text gap:gap block:^{
         [[UIApplication sharedApplication] openURL:[NSURL URLWithString:address]];
     }];
+}
+
+- (void)addIconLink:(NSString *)text icon:(NSString *)iconName url:(NSString *)address gap:(CGFloat)gap {
+    YTTappableView *row = [[YTTappableView alloc] initWithFrame:CGRectZero];
+    [row setOnTap:^{
+        [[UIApplication sharedApplication] openURL:[NSURL URLWithString:address]];
+    }];
+
+    UIImageView *iv = [[UIImageView alloc] initWithFrame:CGRectZero];
+    [iv setContentMode:UIViewContentModeScaleAspectFit];
+    [iv setImage:YTImage(iconName)];
+    [iv setUserInteractionEnabled:NO];
+    [row addSubview:iv];
+
+    UILabel *label = YTLabel(YTFontRegular(15), [YTTheme accentBlue], 1);
+    [label setText:text];
+    [row addSubview:label];
+
+    [_panel addSubview:row];
+    [_gaps addObject:[NSNumber numberWithFloat:gap]];
 }
 
 - (void)addAction:(NSString *)text gap:(CGFloat)gap block:(dispatch_block_t)block {
@@ -227,7 +257,13 @@
         // Нажимаемая строка повыше подписи — чтобы удобно было попадать
         // пальцем, а не выцеливать пятнадцать точек текста.
         [child setFrame:CGRectMake(0, y, width, 30)];
-        [[[child subviews] objectAtIndex:0] setFrame:CGRectMake(0, 0, width, 30)];
+        NSArray *parts = [child subviews];
+        if ([parts count] == 2 && [[parts objectAtIndex:0] isKindOfClass:[UIImageView class]]) {
+            [[parts objectAtIndex:0] setFrame:CGRectMake(0, 5, 20, 20)];
+            [[parts objectAtIndex:1] setFrame:CGRectMake(28, 0, width - 28, 30)];
+        } else if ([parts count] > 0) {
+            [[parts objectAtIndex:0] setFrame:CGRectMake(0, 0, width, 30)];
+        }
 
         y += 30;
     }

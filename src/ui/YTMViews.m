@@ -387,6 +387,7 @@
     UIImageView *_thumb;
     CAGradientLayer *_scrim;
     UILabel *_title;
+    NSString *_lastUrl;
 }
 
 - (id)initWithFrame:(CGRect)frame {
@@ -422,7 +423,10 @@
 
 - (void)bind:(YTMItem *)item targetWidth:(CGFloat)width {
     [_title setText:(item.title ?: @"")];
-    [_thumb setImage:nil];
+    if (![_lastUrl isEqualToString:item.thumbnail]) {
+        _lastUrl = [item.thumbnail copy];
+        [_thumb setImage:nil];
+    }
     [YTImageLoader loadInto:_thumb url:item.thumbnail targetWidth:width];
     [self setNeedsLayout];
 }
@@ -616,7 +620,6 @@
         for (NSUInteger i = 0; i < [shelf.items count]; i++) {
             YTMItem *it = [shelf.items objectAtIndex:i];
             YTMSpeedDialTileView *tile = [[YTMSpeedDialTileView alloc] initWithFrame:CGRectZero];
-            [tile bind:it targetWidth:tileSide];
             NSInteger idx = (NSInteger)i;
             [tile setOnTap:^{
                 if ([weakSelf.delegate respondsToSelector:@selector(ytmDidTapItem:inShelf:atIndex:)]) {
@@ -625,6 +628,14 @@
             }];
             [_scroll addSubview:tile];
             [_views addObject:tile];
+        }
+        // Стек YTImageLoader забирает с конца (LIFO): сначала ставим скрытые страницы,
+        // а видимую первую (0..8) — последней, чтобы её обложки грузились первыми.
+        for (NSUInteger i = 9; i < [shelf.items count]; i++) {
+            [[_views objectAtIndex:i] bind:[shelf.items objectAtIndex:i] targetWidth:tileSide];
+        }
+        for (NSUInteger i = 0; i < MIN((NSUInteger)9, [shelf.items count]); i++) {
+            [[_views objectAtIndex:i] bind:[shelf.items objectAtIndex:i] targetWidth:tileSide];
         }
     } else if (shelf.style == YTMShelfNavButtons) {
         for (NSUInteger i = 0; i < [shelf.items count]; i++) {
@@ -702,7 +713,6 @@
         for (NSUInteger i = 0; i < [shelf.items count]; i++) {
             YTMItem *it = [shelf.items objectAtIndex:i];
             YTMCardTileView *card = [[YTMCardTileView alloc] initWithFrame:CGRectZero];
-            [card bind:it];
             NSInteger idx = (NSInteger)i;
             [card setOnTap:^{
                 if ([weakSelf.delegate respondsToSelector:@selector(ytmDidTapItem:inShelf:atIndex:)]) {
@@ -711,6 +721,12 @@
             }];
             [_scroll addSubview:card];
             [_views addObject:card];
+        }
+        for (NSUInteger i = 3; i < [shelf.items count]; i++) {
+            [[_views objectAtIndex:i] bind:[shelf.items objectAtIndex:i]];
+        }
+        for (NSUInteger i = 0; i < MIN((NSUInteger)3, [shelf.items count]); i++) {
+            [[_views objectAtIndex:i] bind:[shelf.items objectAtIndex:i]];
         }
     }
 

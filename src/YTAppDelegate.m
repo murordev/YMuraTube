@@ -382,8 +382,10 @@
  * и начинает всё заново.
  */
 - (void)applicationDidEnterBackground:(UIApplication *)application {
-    [YTImageLoader trim];
-    [YTRoundedImageView trimFrames];
+    if ([[NSProcessInfo processInfo] physicalMemory] < 768ULL * 1024 * 1024) {
+        [YTImageLoader trim];
+        [YTRoundedImageView trimFrames];
+    }
 
     /**
      * Заодно освежаем запас веб-сессии: Google подменяет куки по ходу

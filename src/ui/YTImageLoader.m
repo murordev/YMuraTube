@@ -243,7 +243,7 @@ static CGFloat YTMaxDecodeWidth(void) {
         NSInteger threads = 2;
 
         if (cores > 1 && !YTSmallMemory()) {
-            threads = MAX(4, MIN(8, (NSInteger)cores));
+            threads = MAX(6, MIN(8, (NSInteger)cores));
         }
 
         NSLog(@"[YouTube/Превью] Потоков загрузки: %ld", (long)threads);

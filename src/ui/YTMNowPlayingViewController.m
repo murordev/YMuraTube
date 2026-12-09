@@ -141,6 +141,7 @@ static UIImage *YTMSliderThumbImage(CGFloat diameter) {
     // Транспорт
     YTTappableView *_shuffleBtn;
     UIImageView *_shuffleIcon;
+    UIView *_shuffleDot;
     YTTappableView *_prevBtn;
     UIImageView *_prevIcon;
     YTTappableView *_playBtn;
@@ -150,6 +151,7 @@ static UIImage *YTMSliderThumbImage(CGFloat diameter) {
     UIImageView *_nextIcon;
     YTTappableView *_repeatBtn;
     UIImageView *_repeatIcon;
+    UIView *_repeatDot;
 
     // Нижняя шторка: ДАЛЕЕ | ТЕКСТ | ПОХОЖИЕ
     UIView *_drawerView;
@@ -353,9 +355,20 @@ static UIImage *YTMSliderThumbImage(CGFloat diameter) {
 
     // Транспорт
     _shuffleBtn = [self makeIconBtn:&(_shuffleIcon) action:^{ [[YTMAudioEngine shared] toggleShuffle]; }];
+    _shuffleDot = [[UIView alloc] initWithFrame:CGRectZero];
+    [_shuffleDot setBackgroundColor:[UIColor whiteColor]];
+    [[_shuffleDot layer] setCornerRadius:2];
+    [_shuffleDot setUserInteractionEnabled:NO];
+    [_shuffleBtn addSubview:_shuffleDot];
+
     _prevBtn    = [self makeIconBtn:&(_prevIcon)    action:^{ [[YTMAudioEngine shared] playPrevious]; }];
     _nextBtn    = [self makeIconBtn:&(_nextIcon)    action:^{ [[YTMAudioEngine shared] playNext]; }];
     _repeatBtn  = [self makeIconBtn:&(_repeatIcon)  action:^{ [[YTMAudioEngine shared] cycleRepeatMode]; }];
+    _repeatDot = [[UIView alloc] initWithFrame:CGRectZero];
+    [_repeatDot setBackgroundColor:[UIColor whiteColor]];
+    [[_repeatDot layer] setCornerRadius:2];
+    [_repeatDot setUserInteractionEnabled:NO];
+    [_repeatBtn addSubview:_repeatDot];
 
     _playBtn = [[YTTappableView alloc] initWithFrame:CGRectZero];
     [_playBtn setBackgroundColor:[UIColor whiteColor]];
@@ -587,15 +600,20 @@ static UIImage *YTMSliderThumbImage(CGFloat diameter) {
     // Оценка
     BOOL liked = [eng.rating isEqualToString:@"like"];
     BOOL disliked = [eng.rating isEqualToString:@"dislike"];
-    [_likeIcon setImage:YTTintedImage(YTImage(liked ? @"ytm_like_on" : @"ytm_like"),
-                                      [UIColor whiteColor])];
-    [_dislikeIcon setImage:YTTintedImage(YTImage(disliked ? @"ytm_dislike_on" : @"ytm_dislike"),
-                                         [UIColor whiteColor])];
+    [_likeBtn setBackgroundColor:liked ? [UIColor whiteColor] : YTColor(0x1CFFFFFF)];
+    [_likeIcon setImage:YTTintedImage(
+        YTImage(liked ? @"ytm_like_on" : @"ytm_like"),
+        liked ? [UIColor blackColor] : [UIColor whiteColor])];
+    [_dislikeBtn setBackgroundColor:disliked ? [UIColor whiteColor] : YTColor(0x1CFFFFFF)];
+    [_dislikeIcon setImage:YTTintedImage(
+        YTImage(disliked ? @"ytm_dislike_on" : @"ytm_dislike"),
+        disliked ? [UIColor blackColor] : [UIColor whiteColor])];
 
     // Транспорт
     [_shuffleIcon setImage:YTTintedImage(
         YTImage(eng.shuffleEnabled ? @"ytm_shuffle_on" : @"ytm_shuffle"),
-        eng.shuffleEnabled ? [UIColor whiteColor] : YTColor(0xAAFFFFFF))];
+        eng.shuffleEnabled ? [UIColor whiteColor] : YTColor(0x66FFFFFF))];
+    [_shuffleDot setHidden:!eng.shuffleEnabled];
 
     [_prevIcon setImage:YTTintedImage(YTImage(@"ytm_prev"), [UIColor whiteColor])];
     [_nextIcon setImage:YTTintedImage(YTImage(@"ytm_next"), [UIColor whiteColor])];
@@ -603,9 +621,11 @@ static UIImage *YTMSliderThumbImage(CGFloat diameter) {
     NSString *repName = @"ytm_repeat";
     if (eng.repeatMode == YTMRepeatAll) { repName = @"ytm_repeat_on"; }
     else if (eng.repeatMode == YTMRepeatOne) { repName = @"ytm_repeat_one"; }
+    BOOL repOn = (eng.repeatMode != YTMRepeatOff);
     [_repeatIcon setImage:YTTintedImage(
         YTImage(repName),
-        (eng.repeatMode != YTMRepeatOff) ? [UIColor whiteColor] : YTColor(0xAAFFFFFF))];
+        repOn ? [UIColor whiteColor] : YTColor(0x66FFFFFF))];
+    [_repeatDot setHidden:!repOn];
 
     if (eng.isLoading) {
         [_playIcon setHidden:YES];
@@ -839,9 +859,13 @@ static UIImage *YTMSliderThumbImage(CGFloat diameter) {
     CGFloat bottomReserved = 54;
     CGFloat availH = box.size.height - (topPad + 48) - bottomReserved;
 
-    // Подбираем размер обложки так, чтобы всё красиво влезло и на 4" iPhone 5c (568pt), и на больших
-    CGFloat controlsH = 228;
-    CGFloat artSide = MIN(contentW, MAX(170, availH - controlsH - 18));
+    CGFloat minTitleH = ceil([[_titleLabel font] lineHeight]);
+    CGFloat th = YTTextHeight([_titleLabel text], [_titleLabel font], contentW - 88, 2);
+    if (th < minTitleH) { th = minTitleH; }
+
+    // Подбираем размер обложки с учётом высоты 1- или 2-строчного названия
+    CGFloat controlsH = th + 30 + 48 + 68 + 14;
+    CGFloat artSide = MIN(contentW, MAX(150, availH - controlsH - 18));
     CGFloat artX = floor((box.size.width - artSide) / 2.0);
     CGFloat artY = topPad + 54 + MAX(0, floor((availH - artSide - controlsH) / 2.0));
 
@@ -852,9 +876,6 @@ static UIImage *YTMSliderThumbImage(CGFloat diameter) {
     }
 
     CGFloat y = artY + artSide + 18;
-    CGFloat minTitleH = ceil([[_titleLabel font] lineHeight]);
-    CGFloat th = YTTextHeight([_titleLabel text], [_titleLabel font], contentW - 88, 2);
-    if (th < minTitleH) { th = minTitleH; }
     [_titleLabel setFrame:CGRectMake(padX, y, contentW - 88, th)];
     [_artistLabel setFrame:CGRectMake(padX, y + th + 3, contentW - 88, 20)];
 
@@ -887,10 +908,12 @@ static UIImage *YTMSliderThumbImage(CGFloat diameter) {
     [_nextIcon setFrame:CGRectMake(8, 8, 28, 28)];
 
     [_shuffleBtn setFrame:CGRectMake(padX - 8, smallY, smallBtn, smallBtn)];
-    [_shuffleIcon setFrame:CGRectMake(10, 10, 24, 24)];
+    [_shuffleIcon setFrame:CGRectMake(10, 8, 24, 24)];
+    [_shuffleDot setFrame:CGRectMake((smallBtn - 4) / 2.0, smallBtn - 7, 4, 4)];
 
     [_repeatBtn setFrame:CGRectMake(box.size.width - padX + 8 - smallBtn, smallY, smallBtn, smallBtn)];
-    [_repeatIcon setFrame:CGRectMake(10, 10, 24, 24)];
+    [_repeatIcon setFrame:CGRectMake(10, 8, 24, 24)];
+    [_repeatDot setFrame:CGRectMake((smallBtn - 4) / 2.0, smallBtn - 7, 4, 4)];
 
     [self layoutDrawerFrame];
 }

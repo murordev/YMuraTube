@@ -17,7 +17,6 @@
 @end
 
 @implementation YTMHomeView {
-    CAGradientLayer *_ambientGradient;
     YTMChipsBar *_chipsBar;
     UITableView *_table;
     YTRefreshHeader *_refresh;
@@ -45,15 +44,8 @@
     _pager = [[YTPager alloc] init];
     _gen = [[YTGeneration alloc] init];
 
-    [self setBackgroundColor:[YTTheme background]];
-
-    _ambientGradient = [CAGradientLayer layer];
-    [_ambientGradient setColors:@[
-        (id)[YTColor(0xFF0E262B) CGColor],
-        (id)[YTColor(0xFF030303) CGColor]
-    ]];
-    [_ambientGradient setLocations:@[@0.0, @1.0]];
-    [[self layer] insertSublayer:_ambientGradient atIndex:0];
+    [self setBackgroundColor:[UIColor clearColor]];
+    [self setOpaque:NO];
 
     _chipsBar = [[YTMChipsBar alloc] initWithFrame:CGRectZero];
     __weak YTMHomeView *weakSelf = self;
@@ -121,7 +113,7 @@
 }
 
 - (void)applyTheme {
-    [self setBackgroundColor:[YTTheme background]];
+    [self setBackgroundColor:[UIColor clearColor]];
     [_table setBackgroundColor:[UIColor clearColor]];
     [_chipsBar applyTheme];
     [_table reloadData];
@@ -315,6 +307,11 @@
     return cell;
 }
 
+- (void)tableView:(UITableView *)tableView willDisplayCell:(UITableViewCell *)cell forRowAtIndexPath:(NSIndexPath *)indexPath {
+    [cell setBackgroundColor:[UIColor clearColor]];
+    [[cell contentView] setBackgroundColor:[UIColor clearColor]];
+}
+
 - (void)scrollViewDidScroll:(UIScrollView *)scrollView {
     [_refresh followScroll];
     if ([_pager claimOn:scrollView]) {
@@ -366,7 +363,6 @@
 - (void)layoutSubviews {
     [super layoutSubviews];
     CGRect box = [self bounds];
-    [_ambientGradient setFrame:CGRectMake(0, 0, box.size.width, MIN((CGFloat)300, box.size.height))];
     CGFloat y = 0;
 
     if (![_chipsBar isHidden]) {

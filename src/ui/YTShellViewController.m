@@ -1,5 +1,7 @@
 #import "YTShellViewController.h"
 
+#import <QuartzCore/QuartzCore.h>
+
 #import "YTStrings.h"
 
 #import "YTAccountSheet.h"
@@ -100,6 +102,7 @@
 #pragma mark - Оболочка YouTube Music
 
 @implementation YTShellViewController {
+    CAGradientLayer *_homeAmbient;
     UIView *_navBar;
     UIImageView *_wordmark;
     YTTappableView *_searchButton;
@@ -133,9 +136,19 @@
 
     [[self view] setBackgroundColor:[YTTheme background]];
 
+    _homeAmbient = [CAGradientLayer layer];
+    [_homeAmbient setColors:@[
+        (id)[YTColor(0xFF153E47) CGColor],
+        (id)[YTColor(0xFF0A1B20) CGColor],
+        (id)[YTColor(0xFF030303) CGColor]
+    ]];
+    [_homeAmbient setLocations:@[@0.0, @0.45, @1.0]];
+    [[[self view] layer] insertSublayer:_homeAmbient atIndex:0];
+
     [self buildNavBar];
 
     _content = [[UIView alloc] initWithFrame:CGRectZero];
+    [_content setBackgroundColor:[UIColor clearColor]];
     [[self view] addSubview:_content];
 
     _miniPlayer = [[YTMMiniPlayerBar alloc] initWithFrame:CGRectZero];
@@ -277,6 +290,9 @@
         [[_tabs objectAtIndex:i] setSelected:active];
     }
 
+    [_homeAmbient setHidden:(index != 0)];
+    [_navBar setBackgroundColor:(index == 0) ? [UIColor clearColor] : [YTTheme background]];
+
     [[self view] setNeedsLayout];
 
     UIView *section = [_sections objectAtIndex:(NSUInteger)index];
@@ -333,7 +349,8 @@
 
 - (void)applyTheme {
     [[self view] setBackgroundColor:[YTTheme background]];
-    [_navBar setBackgroundColor:[YTTheme background]];
+    [_navBar setBackgroundColor:(_selected == 0) ? [UIColor clearColor] : [YTTheme background]];
+    [_homeAmbient setHidden:(_selected != 0)];
 
     UIImage *logo = YTImage(@"ytm_logo");
     if (![YTTheme isDark] && logo != nil) {
@@ -364,6 +381,8 @@
 
     CGRect bounds = [[self view] bounds];
     CGFloat top = YTStatusBarHeight();
+
+    [_homeAmbient setFrame:CGRectMake(0, 0, bounds.size.width, MIN((CGFloat)380, bounds.size.height))];
 
     [_navBar setFrame:CGRectMake(0, top, bounds.size.width, YTNavBarHeight)];
 

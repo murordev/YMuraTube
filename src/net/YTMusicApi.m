@@ -731,6 +731,17 @@ forHTTPHeaderField:@"Accept-Language"];
         [out setObject:qTitle forKey:@"title"];
     }
 
+    // Текущее состояние лайка/дизлайка трека (для вошедших)
+    NSDictionary *likeBtn = [YTJson findFirst:@"likeButtonRenderer" in:json limit:5000];
+    if (likeBtn != nil) {
+        NSString *status = [YTJson textIn:likeBtn key:@"likeStatus"];
+        if ([status isEqualToString:@"LIKE"]) {
+            [out setObject:@"like" forKey:@"rating"];
+        } else if ([status isEqualToString:@"DISLIKE"]) {
+            [out setObject:@"dislike" forKey:@"rating"];
+        }
+    }
+
     return out;
 }
 
@@ -845,6 +856,27 @@ forHTTPHeaderField:@"Accept-Language"];
 }
 
 + (BOOL)rateTrack:(NSString *)videoId as:(NSString *)action {
+    if ([videoId length] == 0) {
+        return NO;
+    }
+
+    NSString *endpoint = @"like/removelike";
+    if ([action isEqualToString:@"like"]) {
+        endpoint = @"like/like";
+    } else if ([action isEqualToString:@"dislike"]) {
+        endpoint = @"like/dislike";
+    }
+
+    if ([YTWebAuth isSignedIn]) {
+        NSDictionary *body = @{@"target": @{@"videoId": videoId}};
+        NSDictionary *json = [self post:endpoint body:body queryString:nil ttl:0];
+        if (json != nil) {
+            NSLog(@"[YMuraTube/Оценка] %@ для %@: принята (WEB_REMIX)", endpoint, videoId);
+            return YES;
+        }
+        NSLog(@"[YMuraTube/Оценка] %@ для %@: отказ WEB_REMIX", endpoint, videoId);
+    }
+
     return [YTApi rate:videoId as:action params:nil];
 }
 

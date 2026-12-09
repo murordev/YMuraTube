@@ -30,6 +30,7 @@ static NSString *const YTMRecentHistoryKey = @"YTMRecentHistoryV1";
     NSString *_lyricsBrowseId;
     NSString *_relatedBrowseId;
 
+    BOOL _userRatedThisTrack;
     NSTimeInterval _lastReportedPos;
     BOOL _sentInitialReport;
 }
@@ -325,6 +326,7 @@ static NSString *const YTMRecentHistoryKey = @"YTMRecentHistoryV1";
     _relatedBrowseId = nil;
     _relatedPage = nil;
     _rating = nil;
+    _userRatedThisTrack = NO;
     _playerResponse = nil;
     _sentInitialReport = NO;
     _lastReportedPos = 0;
@@ -383,6 +385,12 @@ static NSString *const YTMRecentHistoryKey = @"YTMRecentHistoryV1";
 
             _lyricsBrowseId = [q objectForKey:@"lyricsBrowseId"];
             _relatedBrowseId = [q objectForKey:@"relatedBrowseId"];
+
+            NSString *serverRating = [q objectForKey:@"rating"];
+            if (!_userRatedThisTrack && [serverRating length] > 0) {
+                _rating = [serverRating copy];
+                [self postState];
+            }
 
             if (fetchQueue) {
                 NSArray *qItems = [q objectForKey:@"items"];
@@ -544,8 +552,27 @@ static NSString *const YTMRecentHistoryKey = @"YTMRecentHistoryV1";
 
 - (void)trackDidFinish:(NSNotification *)note {
     if (_repeatMode == YTMRepeatOne) {
-        [self seekTo:0];
-        [self play];
+        _currentTime = 0;
+        [self postProgress];
+        if (_player != nil) {
+            NSInteger token = _loadToken;
+            __weak YTMAudioEngine *weakSelf = self;
+            [_player seekToTime:kCMTimeZero
+                toleranceBefore:kCMTimeZero
+                 toleranceAfter:kCMTimeZero
+              completionHandler:^(BOOL finished) {
+                if (token != _loadToken) {
+                    return;
+                }
+                if (finished) {
+                    [weakSelf play];
+                } else {
+                    [weakSelf startCurrentTrackFetchQueue:NO];
+                }
+            }];
+        } else {
+            [self startCurrentTrackFetchQueue:NO];
+        }
         return;
     }
 
@@ -689,13 +716,24 @@ static NSString *const YTMRecentHistoryKey = @"YTMRecentHistoryV1";
     if ([cur.videoId length] == 0) {
         return;
     }
+    NSString *prev = [_rating copy];
     NSString *next = ([_rating isEqualToString:action]) ? @"none" : action;
+    _userRatedThisTrack = YES;
     _rating = [next isEqualToString:@"none"] ? nil : next;
     [self postState];
 
     NSString *vid = [cur.videoId copy];
+    NSInteger token = _loadToken;
     YTAsync(^{
-        [YTMusicApi rateTrack:vid as:next];
+        BOOL ok = [YTMusicApi rateTrack:vid as:next];
+        if (!ok) {
+            YTMain(^{
+                if (token == _loadToken) {
+                    _rating = prev;
+                    [self postState];
+                }
+            });
+        }
     });
 }
 

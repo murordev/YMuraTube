@@ -853,7 +853,13 @@ static NSString *const YTMRecentHistoryKey = @"YTMRecentHistoryV1";
         }
     } else if (type == 0) {
         NSInteger opts = [[info objectForKey:@"AVAudioSessionInterruptionOptionKey"] integerValue];
-        if (opts & 1) {
+        // На iOS 6+ (или если пришёл флаг shouldResume) поднимаем сессию и возобновляем воспроизведение
+        NSError *activeError = nil;
+        [[AVAudioSession sharedInstance] setActive:YES error:&activeError];
+        if (activeError != nil) {
+            NSLog(@"[YMuraTube/Аудио] Ошибка активации сессии после прерывания: %@", [activeError localizedDescription]);
+        }
+        if ((opts & 1) || _isPlaying) {
             [self play];
         }
     }

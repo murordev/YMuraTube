@@ -106,7 +106,7 @@
     UIImageView *_searchIcon;
     YTTappableView *_accountButton;
     YTRoundedImageView *_accountAvatar;
-    UILabel *_accountGlyph;
+    UIImageView *_accountIcon;
 
     UIView *_content;
     NSArray *_sections;
@@ -207,10 +207,10 @@
     [_accountAvatar setUserInteractionEnabled:NO];
     [_accountButton addSubview:_accountAvatar];
 
-    _accountGlyph = YTLabel(YTMFontDisplayBold(13), [YTTheme primaryText], 1);
-    [_accountGlyph setText:@"⚙"];
-    [_accountGlyph setTextAlignment:NSTextAlignmentCenter];
-    [_accountButton addSubview:_accountGlyph];
+    _accountIcon = [[UIImageView alloc] initWithFrame:CGRectZero];
+    [_accountIcon setContentMode:UIViewContentModeScaleAspectFit];
+    [_accountIcon setUserInteractionEnabled:NO];
+    [_accountButton addSubview:_accountIcon];
 
     __weak YTShellViewController *weakSelf = self;
     [_accountButton setOnTap:^{
@@ -299,7 +299,7 @@
     BOOL signedIn = [YTAuth isSignedIn];
     if (!signedIn) {
         [_accountAvatar setHidden:YES];
-        [_accountGlyph setHidden:NO];
+        [_accountIcon setHidden:NO];
         return;
     }
 
@@ -308,11 +308,11 @@
         YTMain(^{
             if ([avatar length] > 0) {
                 [_accountAvatar setHidden:NO];
-                [_accountGlyph setHidden:YES];
+                [_accountIcon setHidden:YES];
                 [YTImageLoader loadInto:_accountAvatar url:avatar targetWidth:56];
             } else {
                 [_accountAvatar setHidden:YES];
-                [_accountGlyph setHidden:NO];
+                [_accountIcon setHidden:NO];
             }
         });
     });
@@ -341,7 +341,7 @@
     }
     [_wordmark setImage:logo];
     [_searchIcon setImage:YTTintedImage(YTImage(@"ytm_search"), [YTTheme primaryText])];
-    [_accountGlyph setTextColor:[YTTheme primaryText]];
+    [_accountIcon setImage:YTTintedImage(YTImage(@"ytm_settings"), [YTTheme primaryText])];
     [_accountAvatar setPlaceholderColor:[YTTheme surface]];
 
     [_tabBar setBackgroundColor:[YTTheme isDark] ? YTColor(0x161616) : [YTTheme surface]];
@@ -379,7 +379,7 @@
     [_accountButton setFrame:CGRectMake(bounds.size.width - 12 - btnSide,
                                         (YTNavBarHeight - btnSide) / 2.0, btnSide, btnSide)];
     [_accountAvatar setFrame:CGRectMake(6, 6, 28, 28)];
-    [_accountGlyph setFrame:CGRectMake(0, 0, btnSide, btnSide)];
+    [_accountIcon setFrame:CGRectMake(8, 8, 24, 24)];
 
     [_searchButton setFrame:CGRectMake(CGRectGetMinX([_accountButton frame]) - btnSide - 4,
                                        (YTNavBarHeight - btnSide) / 2.0, btnSide, btnSide)];

@@ -24,7 +24,7 @@
     UIView *_inputBox;
     YTTextField *_field;
     YTTappableView *_clearBtn;
-    UILabel *_clearLabel;
+    UIImageView *_clearIcon;
 
     YTMChipsBar *_chipsBar;
     UITableView *_table;
@@ -85,10 +85,11 @@
     [_inputBox addSubview:_field];
 
     _clearBtn = [[YTTappableView alloc] initWithFrame:CGRectZero];
-    _clearLabel = YTLabel(YTFontBold(14), [YTTheme secondaryText], 1);
-    [_clearLabel setText:@"✕"];
-    [_clearLabel setTextAlignment:NSTextAlignmentCenter];
-    [_clearBtn addSubview:_clearLabel];
+    _clearIcon = [[UIImageView alloc] initWithFrame:CGRectZero];
+    [_clearIcon setContentMode:UIViewContentModeScaleAspectFit];
+    [_clearIcon setImage:YTTintedImage(YTImage(@"ytm_close"), [YTTheme secondaryText])];
+    [_clearIcon setUserInteractionEnabled:NO];
+    [_clearBtn addSubview:_clearIcon];
     [_clearBtn setHidden:YES];
     __weak YTMSearchViewController *weakSelf = self;
     [_clearBtn setOnTap:^{
@@ -349,7 +350,7 @@
     CGFloat inW = MAX(100, box.size.width - inX - 16);
     [_inputBox setFrame:CGRectMake(inX, 9, inW, 36)];
     [_clearBtn setFrame:CGRectMake(inW - 36, 0, 36, 36)];
-    [_clearLabel setFrame:CGRectMake(0, 0, 36, 36)];
+    [_clearIcon setFrame:CGRectMake(9, 9, 18, 18)];
     [_field setFrame:CGRectMake(14, 2, MAX(40, inW - 50), 32)];
 
     CGFloat y = topY + topH;

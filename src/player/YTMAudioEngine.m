@@ -492,6 +492,9 @@ static NSString *const YTMRecentHistoryKey = @"YTMRecentHistoryV1";
                                                object:playerItem];
 
     _player = [AVPlayer playerWithPlayerItem:playerItem];
+    if ([_player respondsToSelector:@selector(setAllowsExternalPlayback:)]) {
+        [_player setAllowsExternalPlayback:NO];
+    }
     
     AVAudioSession *session = [AVAudioSession sharedInstance];
     NSError *error = nil;

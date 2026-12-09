@@ -1,5 +1,7 @@
 #import "YTMHomeView.h"
 
+#import <QuartzCore/QuartzCore.h>
+
 #import "YTAuth.h"
 #import "YTMAudioEngine.h"
 #import "YTMCollectionViewController.h"
@@ -15,6 +17,7 @@
 @end
 
 @implementation YTMHomeView {
+    CAGradientLayer *_ambientGradient;
     YTMChipsBar *_chipsBar;
     UITableView *_table;
     YTRefreshHeader *_refresh;
@@ -23,6 +26,7 @@
 
     NSArray *_chips;
     NSMutableArray *_shelves;
+    NSMutableArray *_serverShelves;
     YTPager *_pager;
     YTGeneration *_gen;
     NSString *_activeParams;
@@ -37,10 +41,19 @@
     }
 
     _shelves = [NSMutableArray array];
+    _serverShelves = [NSMutableArray array];
     _pager = [[YTPager alloc] init];
     _gen = [[YTGeneration alloc] init];
 
     [self setBackgroundColor:[YTTheme background]];
+
+    _ambientGradient = [CAGradientLayer layer];
+    [_ambientGradient setColors:@[
+        (id)[YTColor(0xFF0E262B) CGColor],
+        (id)[YTColor(0xFF030303) CGColor]
+    ]];
+    [_ambientGradient setLocations:@[@0.0, @1.0]];
+    [[self layer] insertSublayer:_ambientGradient atIndex:0];
 
     _chipsBar = [[YTMChipsBar alloc] initWithFrame:CGRectZero];
     __weak YTMHomeView *weakSelf = self;
@@ -53,7 +66,7 @@
     [_table setDataSource:self];
     [_table setDelegate:self];
     [_table setSeparatorStyle:UITableViewCellSeparatorStyleNone];
-    [_table setBackgroundColor:[YTTheme background]];
+    [_table setBackgroundColor:[UIColor clearColor]];
     [_table setBackgroundView:nil];
     [self addSubview:_table];
 
@@ -109,7 +122,7 @@
 
 - (void)applyTheme {
     [self setBackgroundColor:[YTTheme background]];
-    [_table setBackgroundColor:[YTTheme background]];
+    [_table setBackgroundColor:[UIColor clearColor]];
     [_chipsBar applyTheme];
     [_table reloadData];
 }
@@ -121,26 +134,83 @@
 }
 
 - (void)rebuildRecentShelf {
-    // Удаляем прежнюю локальную полку «Слушать снова», если она уже в списке
-    if ([_shelves count] > 0) {
-        YTMShelf *first = [_shelves objectAtIndex:0];
-        if ([first.browseId isEqualToString:@"__local_recent__"]) {
-            [_shelves removeObjectAtIndex:0];
-        }
-    }
+    [_shelves removeAllObjects];
+    [_shelves addObjectsFromArray:_serverShelves];
 
     if ([_activeParams length] > 0) {
         return;
     }
 
-    NSArray *recent = [YTMAudioEngine recentHistory];
-    if ([recent count] > 0) {
-        YTMShelf *s = [[YTMShelf alloc] init];
-        s.title = @"Слушать снова";
-        s.browseId = @"__local_recent__";
-        s.style = YTMShelfCarousel;
-        s.items = recent;
-        [_shelves insertObject:s atIndex:0];
+    // Собираем «кубики» Speed Dial (3×3): сперва локальная история,
+    // затем дополняем элементами первой полки (до 27 штук = 3 страницы).
+    NSMutableArray *pool = [NSMutableArray array];
+    NSMutableSet *seen = [NSMutableSet set];
+
+    void (^addUnique)(YTMItem *) = ^(YTMItem *it) {
+        if (it == nil || [it.thumbnail length] == 0) {
+            return;
+        }
+        NSString *key = it.videoId ?: (it.browseId ?: (it.playlistId ?: it.title));
+        if ([key length] == 0 || [seen containsObject:key]) {
+            return;
+        }
+        [seen addObject:key];
+        [pool addObject:it];
+    };
+
+    for (YTMItem *it in [YTMAudioEngine recentHistory]) {
+        addUnique(it);
+        if ([pool count] >= 27) { break; }
+    }
+
+    // Если среди серверных полок первая — это «Слушать снова» / карусель, добираем из неё
+    // (и убираем её дубль, если это та самая верхняя карусель или «Слушать снова»).
+    BOOL consumeFirst = NO;
+    if ([_shelves count] > 0 && [pool count] < 27) {
+        YTMShelf *first = [_shelves objectAtIndex:0];
+        if (first.style == YTMShelfCarousel || first.style == YTMShelfQuickPicks) {
+            for (YTMItem *it in first.items) {
+                addUnique(it);
+                if ([pool count] >= 27) { break; }
+            }
+            NSString *lowTitle = [first.title lowercaseString];
+            if ([lowTitle rangeOfString:@"слушать"].location != NSNotFound ||
+                [lowTitle rangeOfString:@"listen"].location != NSNotFound ||
+                [lowTitle rangeOfString:@"повтор"].location != NSNotFound) {
+                consumeFirst = YES;
+            }
+        }
+    }
+    if (consumeFirst && [_shelves count] > 0) {
+        [_shelves removeObjectAtIndex:0];
+    }
+
+    // Добираем из второй полки, если ещё меньше 18 плиток для красивых страниц 3×3
+    if ([_shelves count] > 0 && [pool count] < 18) {
+        for (YTMShelf *s in _shelves) {
+            if (s.style == YTMShelfCarousel) {
+                for (YTMItem *it in s.items) {
+                    addUnique(it);
+                    if ([pool count] >= 27) { break; }
+                }
+            }
+            if ([pool count] >= 18) { break; }
+        }
+    }
+
+    if ([pool count] > 0) {
+        NSUInteger targetCount = [pool count];
+        if (targetCount >= 9) {
+            targetCount = (targetCount / 9) * 9;
+        }
+        NSArray *finalItems = [pool subarrayWithRange:NSMakeRange(0, MIN(targetCount, (NSUInteger)27))];
+
+        YTMShelf *dial = [[YTMShelf alloc] init];
+        dial.title = @"";
+        dial.browseId = @"__local_recent__";
+        dial.style = YTMShelfSpeedDial;
+        dial.items = finalItems;
+        [_shelves insertObject:dial atIndex:0];
     }
 }
 
@@ -174,8 +244,8 @@
             [_chipsBar setChips:_chips];
             [_chipsBar setHidden:([_chips count] == 0)];
 
-            [_shelves removeAllObjects];
-            [_shelves addObjectsFromArray:(page.shelves ?: @[])];
+            [_serverShelves removeAllObjects];
+            [_serverShelves addObjectsFromArray:(page.shelves ?: @[])];
             [self rebuildRecentShelf];
 
             [_pager setToken:page.continuation];
@@ -213,7 +283,8 @@
             }
             [_pager setToken:more.continuation];
             if ([more.shelves count] > 0) {
-                [_shelves addObjectsFromArray:more.shelves];
+                [_serverShelves addObjectsFromArray:more.shelves];
+                [self rebuildRecentShelf];
                 [_table reloadData];
             }
         });
@@ -295,6 +366,7 @@
 - (void)layoutSubviews {
     [super layoutSubviews];
     CGRect box = [self bounds];
+    [_ambientGradient setFrame:CGRectMake(0, 0, box.size.width, MIN((CGFloat)300, box.size.height))];
     CGFloat y = 0;
 
     if (![_chipsBar isHidden]) {

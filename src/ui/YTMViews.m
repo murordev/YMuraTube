@@ -378,7 +378,71 @@
 
 @end
 
+#pragma mark - Кубик Speed Dial (3×3)
+
+@interface YTMSpeedDialTileView : YTTappableView
+@end
+
+@implementation YTMSpeedDialTileView {
+    UIImageView *_thumb;
+    CAGradientLayer *_scrim;
+    UILabel *_title;
+}
+
+- (id)initWithFrame:(CGRect)frame {
+    self = [super initWithFrame:frame];
+    if (self == nil) {
+        return nil;
+    }
+
+    [self setHighlights:YES];
+    [self setBackgroundColor:[YTTheme surfaceAlt]];
+    [[self layer] setCornerRadius:8];
+    [self setClipsToBounds:YES];
+
+    _thumb = [[UIImageView alloc] initWithFrame:CGRectZero];
+    [_thumb setContentMode:UIViewContentModeScaleAspectFill];
+    [_thumb setClipsToBounds:YES];
+    [_thumb setUserInteractionEnabled:NO];
+    [self addSubview:_thumb];
+
+    _scrim = [CAGradientLayer layer];
+    [_scrim setColors:@[
+        (id)[[UIColor clearColor] CGColor],
+        (id)[YTColor(0xD8000000) CGColor]
+    ]];
+    [_scrim setLocations:@[@0.42, @1.0]];
+    [[self layer] addSublayer:_scrim];
+
+    _title = YTLabel(YTFontMedium(12), [UIColor whiteColor], 1);
+    [self addSubview:_title];
+
+    return self;
+}
+
+- (void)bind:(YTMItem *)item targetWidth:(CGFloat)width {
+    [_title setText:(item.title ?: @"")];
+    [_thumb setImage:nil];
+    [YTImageLoader loadInto:_thumb url:item.thumbnail targetWidth:width];
+    [self setNeedsLayout];
+}
+
+- (void)layoutSubviews {
+    [super layoutSubviews];
+    CGRect box = [self bounds];
+    [_thumb setFrame:box];
+    [_scrim setFrame:box];
+
+    CGFloat lh = ceil([[_title font] lineHeight]);
+    [_title setFrame:CGRectMake(6, box.size.height - lh - 5, box.size.width - 12, lh)];
+}
+
+@end
+
 #pragma mark - YTMShelfCell
+
+@interface YTMShelfCell () <UIScrollViewDelegate>
+@end
 
 @implementation YTMShelfCell {
     UILabel *_strapLabel;
@@ -387,6 +451,7 @@
     UILabel *_moreLabel;
 
     UIScrollView *_scroll;
+    UIPageControl *_pageControl;
     NSMutableArray *_views;
     YTMShelf *_shelf;
 }
@@ -424,11 +489,37 @@
     }];
 
     _scroll = [[UIScrollView alloc] initWithFrame:CGRectZero];
+    [_scroll setDelegate:self];
     [_scroll setShowsHorizontalScrollIndicator:NO];
     [_scroll setShowsVerticalScrollIndicator:NO];
     [[self contentView] addSubview:_scroll];
 
+    _pageControl = [[UIPageControl alloc] initWithFrame:CGRectZero];
+    [_pageControl setHidesForSinglePage:YES];
+    [_pageControl setUserInteractionEnabled:NO];
+    if ([_pageControl respondsToSelector:@selector(setPageIndicatorTintColor:)]) {
+        [_pageControl setPageIndicatorTintColor:YTColor(0x55FFFFFF)];
+    }
+    if ([_pageControl respondsToSelector:@selector(setCurrentPageIndicatorTintColor:)]) {
+        [_pageControl setCurrentPageIndicatorTintColor:[UIColor whiteColor]];
+    }
+    [_pageControl setHidden:YES];
+    [[self contentView] addSubview:_pageControl];
+
     return self;
+}
+
+- (void)scrollViewDidScroll:(UIScrollView *)scrollView {
+    if (_shelf.style != YTMShelfSpeedDial || [_pageControl isHidden]) {
+        return;
+    }
+    CGFloat w = [scrollView bounds].size.width;
+    if (w > 0) {
+        NSInteger page = (NSInteger)floor(([scrollView contentOffset].x + w * 0.5) / w);
+        if (page >= 0 && page < [_pageControl numberOfPages]) {
+            [_pageControl setCurrentPage:page];
+        }
+    }
 }
 
 - (void)fireMoreShelf {
@@ -447,6 +538,15 @@
 + (CGFloat)heightForShelf:(YTMShelf *)shelf width:(CGFloat)width {
     CGFloat h = [self headerHeightForShelf:shelf];
 
+    if (shelf.style == YTMShelfSpeedDial) {
+        CGFloat w = (width > 100) ? width : 320;
+        CGFloat tileSide = floor((w - 32 - 16) / 3.0);
+        NSInteger count = MIN(9, (NSInteger)[shelf.items count]);
+        NSInteger rows = MAX(1, (count + 2) / 3);
+        NSInteger pages = ((NSInteger)[shelf.items count] + 8) / 9;
+        CGFloat dotsH = (pages > 1) ? 26 : 10;
+        return h + rows * tileSide + MAX(0, rows - 1) * 8 + dotsH + 6;
+    }
     if (shelf.style == YTMShelfNavButtons) {
         return h + 56 + 12;
     }
@@ -498,12 +598,35 @@
         [[_moreBtn layer] setBorderColor:[YTColor(0x38FFFFFF) CGColor]];
     }
 
-    [_scroll setPagingEnabled:(shelf.style == YTMShelfQuickPicks)];
+    BOOL paged = (shelf.style == YTMShelfQuickPicks || shelf.style == YTMShelfSpeedDial);
+    [_scroll setPagingEnabled:paged];
     [_scroll setContentOffset:CGPointZero animated:NO];
+    [_pageControl setHidden:(shelf.style != YTMShelfSpeedDial)];
 
     __weak YTMShelfCell *weakSelf = self;
 
-    if (shelf.style == YTMShelfNavButtons) {
+    if (shelf.style == YTMShelfSpeedDial) {
+        NSInteger pages = MAX(1, ((NSInteger)[shelf.items count] + 8) / 9);
+        [_pageControl setNumberOfPages:pages];
+        [_pageControl setCurrentPage:0];
+        [_pageControl setHidden:(pages <= 1)];
+
+        CGFloat w = (width > 100) ? width : 320;
+        CGFloat tileSide = floor((w - 32 - 16) / 3.0);
+        for (NSUInteger i = 0; i < [shelf.items count]; i++) {
+            YTMItem *it = [shelf.items objectAtIndex:i];
+            YTMSpeedDialTileView *tile = [[YTMSpeedDialTileView alloc] initWithFrame:CGRectZero];
+            [tile bind:it targetWidth:tileSide];
+            NSInteger idx = (NSInteger)i;
+            [tile setOnTap:^{
+                if ([weakSelf.delegate respondsToSelector:@selector(ytmDidTapItem:inShelf:atIndex:)]) {
+                    [weakSelf.delegate ytmDidTapItem:it inShelf:shelf atIndex:idx];
+                }
+            }];
+            [_scroll addSubview:tile];
+            [_views addObject:tile];
+        }
+    } else if (shelf.style == YTMShelfNavButtons) {
         for (NSUInteger i = 0; i < [shelf.items count]; i++) {
             YTMItem *it = [shelf.items objectAtIndex:i];
             YTTappableView *btn = [[YTTappableView alloc] initWithFrame:CGRectZero];
@@ -630,6 +753,36 @@
     }
 
     [_scroll setHidden:NO];
+
+    if (_shelf.style == YTMShelfSpeedDial) {
+        CGFloat dotsH = [_pageControl isHidden] ? 6 : 24;
+        CGRect scrollBox = CGRectMake(0, hdrH, box.size.width, MAX(0, box.size.height - hdrH - dotsH));
+        [_scroll setFrame:scrollBox];
+        if (![_pageControl isHidden]) {
+            [_pageControl setFrame:CGRectMake(0, box.size.height - dotsH - 2, box.size.width, dotsH)];
+        }
+
+        CGFloat pageW = box.size.width;
+        CGFloat gap = 8;
+        CGFloat tileSide = floor((pageW - 32 - gap * 2) / 3.0);
+
+        for (NSUInteger i = 0; i < [_views count]; i++) {
+            NSInteger page = (NSInteger)(i / 9);
+            NSInteger pos = (NSInteger)(i % 9);
+            NSInteger row = pos / 3;
+            NSInteger col = pos % 3;
+
+            CGFloat x = page * pageW + 16 + col * (tileSide + gap);
+            CGFloat y = row * (tileSide + gap);
+            UIView *v = [_views objectAtIndex:i];
+            [v setFrame:CGRectMake(x, y, tileSide, tileSide)];
+        }
+
+        NSInteger pages = MAX(1, ((NSInteger)[_views count] + 8) / 9);
+        [_scroll setContentSize:CGSizeMake(pages * pageW, scrollBox.size.height)];
+        return;
+    }
+
     [_scroll setFrame:body];
 
     if (_shelf.style == YTMShelfNavButtons) {

@@ -15,7 +15,8 @@ typedef enum {
     YTMShelfQuickPicks,       // 4 трека в столбце, горизонтальный скролл страницами
     YTMShelfList,             // Вертикальный список треков/результатов
     YTMShelfMoodGrid,         // Плитки настроений/жанров с цветной полоской слева
-    YTMShelfNavButtons        // Верхние кнопки Навигатора (Новинки, Чарты, Настроения)
+    YTMShelfNavButtons,       // Верхние кнопки Навигатора (Новинки, Чарты, Настроения)
+    YTMShelfSpeedDial         // Кубики 3×3 (Speed Dial) со страницами и точками
 } YTMShelfStyle;
 
 @interface YTMItem : NSObject

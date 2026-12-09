@@ -16,6 +16,9 @@ const CGFloat YTMMiniPlayerBarHeight = 60.0;
     UILabel *_titleLabel;
     UILabel *_artistLabel;
 
+    YTTappableView *_prevBtn;
+    UIImageView *_prevIcon;
+
     YTTappableView *_playBtn;
     UIImageView *_playIcon;
     YTLoadingRing *_spinner;
@@ -57,6 +60,14 @@ const CGFloat YTMMiniPlayerBarHeight = 60.0;
     _artistLabel = YTLabel(YTFontRegular(12), [YTTheme secondaryText], 1);
     [_tapBody addSubview:_artistLabel];
 
+    _prevBtn = [[YTTappableView alloc] initWithFrame:CGRectZero];
+    [_prevBtn setHighlights:YES];
+    _prevIcon = [[UIImageView alloc] initWithFrame:CGRectZero];
+    [_prevIcon setContentMode:UIViewContentModeScaleAspectFit];
+    [_prevIcon setUserInteractionEnabled:NO];
+    [_prevBtn addSubview:_prevIcon];
+    [self addSubview:_prevBtn];
+
     _nextBtn = [[YTTappableView alloc] initWithFrame:CGRectZero];
     [_nextBtn setHighlights:YES];
     _nextIcon = [[UIImageView alloc] initWithFrame:CGRectZero];
@@ -96,6 +107,10 @@ const CGFloat YTMMiniPlayerBarHeight = 60.0;
         [[YTMAudioEngine shared] togglePlayPause];
     }];
 
+    [_prevBtn setOnTap:^{
+        [[YTMAudioEngine shared] playPrevious];
+    }];
+
     [_nextBtn setOnTap:^{
         [[YTMAudioEngine shared] playNext];
     }];
@@ -124,6 +139,7 @@ const CGFloat YTMMiniPlayerBarHeight = 60.0;
     [_divider setBackgroundColor:[YTTheme divider]];
     [_titleLabel setTextColor:[YTTheme primaryText]];
     [_artistLabel setTextColor:[YTTheme secondaryText]];
+    [_prevIcon setImage:YTTintedImage(YTImage(@"ytm_prev_sm"), [YTTheme primaryText])];
     [_nextIcon setImage:YTTintedImage(YTImage(@"ytm_next_sm"), [YTTheme primaryText])];
     [self refresh];
 }
@@ -175,16 +191,19 @@ const CGFloat YTMMiniPlayerBarHeight = 60.0;
 
     [_divider setFrame:CGRectMake(0, 0, box.size.width, 0.5)];
 
-    CGFloat btnW = 44;
-    CGFloat rightEdge = box.size.width - 8;
-    [_playBtn setFrame:CGRectMake(rightEdge - btnW, 2, btnW, box.size.height - 4)];
+    CGFloat btnW = 36;
+    CGFloat rightEdge = box.size.width - 6;
+    [_nextBtn setFrame:CGRectMake(rightEdge - btnW, 2, btnW, box.size.height - 4)];
+    [_nextIcon setFrame:CGRectMake((btnW - 22) / 2.0, (box.size.height - 4 - 22) / 2.0, 22, 22)];
+
+    [_playBtn setFrame:CGRectMake(rightEdge - btnW * 2, 2, btnW, box.size.height - 4)];
     [_playIcon setFrame:CGRectMake((btnW - 24) / 2.0, (box.size.height - 4 - 24) / 2.0, 24, 24)];
     [_spinner setFrame:CGRectMake((btnW - 22) / 2.0, (box.size.height - 4 - 22) / 2.0, 22, 22)];
 
-    [_nextBtn setFrame:CGRectMake(rightEdge - btnW * 2, 2, btnW, box.size.height - 4)];
-    [_nextIcon setFrame:CGRectMake((btnW - 22) / 2.0, (box.size.height - 4 - 22) / 2.0, 22, 22)];
+    [_prevBtn setFrame:CGRectMake(rightEdge - btnW * 3, 2, btnW, box.size.height - 4)];
+    [_prevIcon setFrame:CGRectMake((btnW - 22) / 2.0, (box.size.height - 4 - 22) / 2.0, 22, 22)];
 
-    CGFloat bodyW = CGRectGetMinX([_nextBtn frame]) - 4;
+    CGFloat bodyW = CGRectGetMinX([_prevBtn frame]) - 4;
     [_tapBody setFrame:CGRectMake(0, 1, bodyW, box.size.height - 3)];
 
     CGFloat artSide = 44;

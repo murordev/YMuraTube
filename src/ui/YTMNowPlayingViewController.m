@@ -1261,29 +1261,11 @@ static UIImage *YTMSliderThumbImage(CGFloat diameter) {
 
     if ([gesture state] == UIGestureRecognizerStateBegan) {
         _artPanStartX = frame.origin.x;
-        BOOL prev = translation.x > 0;
-        YTMAudioEngine *engine = [YTMAudioEngine shared];
-        NSInteger idx = engine.currentIndex;
-        NSInteger targetIdx = prev ? idx - 1 : idx + 1;
-        if (targetIdx >= 0 && targetIdx < [engine.queue count]) {
-            YTMItem *nextItem = [engine.queue objectAtIndex:targetIdx];
-            [YTImageLoader loadInto:_nextArtworkView url:nextItem.thumbnail targetWidth:544];
-            CGRect nextFrame = frame;
-            nextFrame.origin.x = prev ? (frame.origin.x - width) : (frame.origin.x + width);
-            [_nextArtShadowBox setFrame:nextFrame];
-            [_nextArtworkView setFrame:CGRectMake(0, 0, frame.size.width, frame.size.height)];
-            [_nextArtShadowBox setHidden:NO];
-        }
+        [_nextArtShadowBox setHidden:YES];
     } else if ([gesture state] == UIGestureRecognizerStateChanged) {
         CGRect newFrame = frame;
         newFrame.origin.x = _artPanStartX + translation.x;
         [_artShadowBox setFrame:newFrame];
-
-        BOOL prev = translation.x > 0;
-        CGRect nextFrame = [_nextArtShadowBox frame];
-        CGFloat baseNextX = prev ? (_artPanStartX - width) : (_artPanStartX + width);
-        nextFrame.origin.x = baseNextX + translation.x;
-        [_nextArtShadowBox setFrame:nextFrame];
     } else if ([gesture state] == UIGestureRecognizerStateEnded ||
                [gesture state] == UIGestureRecognizerStateCancelled) {
         BOOL shouldSwipe = ABS(translation.x) > width / 3.0;
@@ -1303,12 +1285,7 @@ static UIImage *YTMSliderThumbImage(CGFloat diameter) {
                 CGRect f = frame;
                 f.origin.x = targetX;
                 [_artShadowBox setFrame:f];
-
-                CGRect nf = [_nextArtShadowBox frame];
-                nf.origin.x = _artPanStartX;
-                [_nextArtShadowBox setFrame:nf];
             } completion:^(BOOL finished) {
-                [_nextArtShadowBox setHidden:YES];
                 [self refreshState];
             }];
         } else {
@@ -1316,13 +1293,7 @@ static UIImage *YTMSliderThumbImage(CGFloat diameter) {
                 CGRect f = frame;
                 f.origin.x = _artPanStartX;
                 [_artShadowBox setFrame:f];
-
-                BOOL prev = translation.x > 0;
-                CGRect nf = [_nextArtShadowBox frame];
-                nf.origin.x = prev ? (_artPanStartX - width) : (_artPanStartX + width);
-                [_nextArtShadowBox setFrame:nf];
             } completion:^(BOOL finished) {
-                [_nextArtShadowBox setHidden:YES];
             }];
         }
     }

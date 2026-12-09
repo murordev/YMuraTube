@@ -604,9 +604,22 @@ forHTTPHeaderField:@"Accept-Language"];
         [body setObject:params forKey:@"params"];
     }
     NSDictionary *json = [self post:@"browse" body:body queryString:nil ttl:120];
-    NSLog(@"[YMuraTube/API] browse %@ (signedIn=%d) response keys=%@",
-          browseId, [YTWebAuth isSignedIn], [json allKeys]);
-    return [self parsePageFromResponse:json browseId:browseId];
+    YTMPage *page = [self parsePageFromResponse:json browseId:browseId];
+
+    NSMutableArray *counts = [NSMutableArray array];
+    for (YTMShelf *shelf in page.shelves) {
+        [counts addObject:[NSNumber numberWithUnsignedInteger:[shelf.items count]]];
+    }
+
+    BOOL guest = [YTJson findFirst:@"messageRenderer" in:json limit:4000] != nil;
+
+    NSLog(@"[YMuraTube/API] browse %@ (signedIn=%d) keys=%@ полок=%lu элементы=%@ "
+          @"гостевая плашка=%@",
+          browseId, [YTWebAuth isSignedIn], [json allKeys],
+          (unsigned long)[page.shelves count], counts,
+          guest ? @"да" : @"нет");
+
+    return page;
 }
 
 + (YTMPage *)libraryLanding {

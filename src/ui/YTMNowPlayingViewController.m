@@ -6,6 +6,7 @@
 #import "YTImageLoader.h"
 #import "YTMAudioEngine.h"
 #import "YTMModels.h"
+#import "YTMusicApi.h"
 #import "YTMetrics.h"
 #import "YTMViews.h"
 #import "YTRoundedImageView.h"
@@ -28,7 +29,7 @@ static NSString *YTMFormatTime(NSTimeInterval sec) {
 
 static UIColor *YTMDominantDarkColor(UIImage *image) {
     if (image == nil || [image CGImage] == NULL) {
-        return YTColor(0x1E1E24);
+        return YTColor(0x182334);
     }
 
     const int side = 8;
@@ -40,7 +41,7 @@ static UIColor *YTMDominantDarkColor(UIImage *image) {
                                              kCGImageAlphaPremultipliedLast | kCGBitmapByteOrder32Big);
     CGColorSpaceRelease(cs);
     if (ctx == NULL) {
-        return YTColor(0x1E1E24);
+        return YTColor(0x182334);
     }
 
     CGContextSetInterpolationQuality(ctx, kCGInterpolationMedium);
@@ -48,7 +49,7 @@ static UIColor *YTMDominantDarkColor(UIImage *image) {
     CGContextRelease(ctx);
 
     double bestScore = -1.0;
-    double bestR = 0.14, bestG = 0.14, bestB = 0.18;
+    double bestR = 0.14, bestG = 0.16, bestB = 0.22;
 
     for (int i = 0; i < side * side; i++) {
         double r = raw[i * 4 + 0] / 255.0;
@@ -58,8 +59,7 @@ static UIColor *YTMDominantDarkColor(UIImage *image) {
         double mn = MIN(r, MIN(g, b));
         double sat = (mx > 0.01) ? (mx - mn) / mx : 0.0;
         double lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-        // Предпочитаем насыщенные, но не выжженные тона.
-        double score = sat * 2.0 + (1.0 - fabs(lum - 0.45));
+        double score = sat * 2.2 + (1.0 - fabs(lum - 0.45));
         if (score > bestScore) {
             bestScore = score;
             bestR = r;
@@ -68,12 +68,11 @@ static UIColor *YTMDominantDarkColor(UIImage *image) {
         }
     }
 
-    // Затемняем до глубокого, читаемого для белого текста оттенка.
     double maxComp = MAX(bestR, MAX(bestG, bestB));
-    double scale = (maxComp > 0.05) ? MIN(1.0, 0.36 / maxComp) : 1.0;
-    bestR = MAX(0.05, bestR * scale);
-    bestG = MAX(0.05, bestG * scale);
-    bestB = MAX(0.07, bestB * scale);
+    double scale = (maxComp > 0.05) ? MIN(1.0, 0.34 / maxComp) : 1.0;
+    bestR = MAX(0.06, bestR * scale);
+    bestG = MAX(0.06, bestG * scale);
+    bestB = MAX(0.08, bestB * scale);
 
     return [UIColor colorWithRed:bestR green:bestG blue:bestB alpha:1.0];
 }
@@ -111,9 +110,9 @@ static UIImage *YTMSliderThumbImage(CGFloat diameter) {
     UIImageView *_closeIcon;
     UIView *_modePill;
     YTTappableView *_songTabBtn;
-    UILabel *_songTabLabel;
+    UIImageView *_songTabIcon;
     YTTappableView *_videoTabBtn;
-    UILabel *_videoTabLabel;
+    UIImageView *_videoTabIcon;
     YTTappableView *_moreBtn;
     UIImageView *_moreIcon;
 
@@ -123,14 +122,29 @@ static UIImage *YTMSliderThumbImage(CGFloat diameter) {
     AVPlayerLayer *_videoLayer;
     NSString *_lastArtUrl;
 
-    // Инфо + лайки
+    // Инфо слева
+    YTTappableView *_titleRow;
     UILabel *_titleLabel;
+    UIImageView *_titleChevron;
     UILabel *_artistLabel;
-    UIView *_actionsRow;
-    YTTappableView *_likeBtn;
+
+    // Горизонтальная лента капсул-действий (Лайк/Дизлайк | Сохранить | Поделиться)
+    UIScrollView *_pillsScroll;
+    UIView *_ratingPill;
+    YTTappableView *_likeTap;
     UIImageView *_likeIcon;
-    YTTappableView *_dislikeBtn;
+    UILabel *_ratingCountLabel;
+    UIView *_ratingDivider;
+    YTTappableView *_dislikeTap;
     UIImageView *_dislikeIcon;
+
+    YTTappableView *_savePill;
+    UIImageView *_saveIcon;
+    UILabel *_saveLabel;
+
+    YTTappableView *_sharePill;
+    UIImageView *_shareIcon;
+    UILabel *_shareLabel;
 
     // Полоса времени
     UISlider *_slider;
@@ -155,7 +169,9 @@ static UIImage *YTMSliderThumbImage(CGFloat diameter) {
 
     // Нижняя шторка: ДАЛЕЕ | ТЕКСТ | ПОХОЖИЕ
     UIView *_drawerView;
-    UIView *_drawerHeader;
+    YTTappableView *_drawerGripTap;
+    UIView *_drawerGripBar;
+    UILabel *_drawerClosedTitle;
     UIView *_drawerTabsBar;
     NSArray *_drawerTabButtons;
     UIView *_drawerIndicator;
@@ -168,7 +184,7 @@ static UIImage *YTMSliderThumbImage(CGFloat diameter) {
     UILabel *_drawerEmptyLabel;
 
     BOOL _drawerOpen;
-    NSInteger _drawerTab; // 0 = Далее, 1 = Текст, 2 = Похожие
+    NSInteger _drawerTab;
 }
 
 + (void)presentFrom:(UIViewController *)host {
@@ -193,14 +209,14 @@ static UIImage *YTMSliderThumbImage(CGFloat diameter) {
     UIView *root = [self view];
     [root setBackgroundColor:YTColor(0x030303)];
 
-    _topTintColor = YTColor(0x1E1E24);
+    _topTintColor = YTColor(0x182334);
     _bgGradient = [CAGradientLayer layer];
     [_bgGradient setColors:@[
         (id)[_topTintColor CGColor],
-        (id)[YTColor(0x0D0D10) CGColor],
-        (id)[YTColor(0x030303) CGColor]
+        (id)[YTColor(0x0D131D) CGColor],
+        (id)[YTColor(0x06080D) CGColor]
     ]];
-    [_bgGradient setLocations:@[@0.0, @0.55, @1.0]];
+    [_bgGradient setLocations:@[@0.0, @0.62, @1.0]];
     [[root layer] insertSublayer:_bgGradient atIndex:0];
 
     [self buildTopBar];
@@ -251,25 +267,26 @@ static UIImage *YTMSliderThumbImage(CGFloat diameter) {
         [weakSelf dismissViewControllerAnimated:YES completion:nil];
     }];
 
+    // Переключатель Аудио / Видео иконками как в современном YouTube Music
     _modePill = [[UIView alloc] initWithFrame:CGRectZero];
     [_modePill setBackgroundColor:YTColor(0x1EFFFFFF)];
-    [[_modePill layer] setCornerRadius:15];
+    [[_modePill layer] setCornerRadius:17];
     [_topBar addSubview:_modePill];
 
     _songTabBtn = [[YTTappableView alloc] initWithFrame:CGRectZero];
-    [[_songTabBtn layer] setCornerRadius:13];
-    _songTabLabel = YTLabel(YTFontMedium(13), [UIColor whiteColor], 1);
-    [_songTabLabel setText:@"Трек"];
-    [_songTabLabel setTextAlignment:NSTextAlignmentCenter];
-    [_songTabBtn addSubview:_songTabLabel];
+    [[_songTabBtn layer] setCornerRadius:15];
+    _songTabIcon = [[UIImageView alloc] initWithFrame:CGRectZero];
+    [_songTabIcon setContentMode:UIViewContentModeScaleAspectFit];
+    [_songTabIcon setUserInteractionEnabled:NO];
+    [_songTabBtn addSubview:_songTabIcon];
     [_modePill addSubview:_songTabBtn];
 
     _videoTabBtn = [[YTTappableView alloc] initWithFrame:CGRectZero];
-    [[_videoTabBtn layer] setCornerRadius:13];
-    _videoTabLabel = YTLabel(YTFontMedium(13), YTColor(0xCCFFFFFF), 1);
-    [_videoTabLabel setText:@"Видео"];
-    [_videoTabLabel setTextAlignment:NSTextAlignmentCenter];
-    [_videoTabBtn addSubview:_videoTabLabel];
+    [[_videoTabBtn layer] setCornerRadius:15];
+    _videoTabIcon = [[UIImageView alloc] initWithFrame:CGRectZero];
+    [_videoTabIcon setContentMode:UIViewContentModeScaleAspectFit];
+    [_videoTabIcon setUserInteractionEnabled:NO];
+    [_videoTabBtn addSubview:_videoTabIcon];
     [_modePill addSubview:_videoTabBtn];
 
     [_songTabBtn setOnTap:^{ [[YTMAudioEngine shared] setVideoMode:NO]; }];
@@ -289,6 +306,8 @@ static UIImage *YTMSliderThumbImage(CGFloat diameter) {
 }
 
 - (void)buildMainControls {
+    __weak YTMNowPlayingViewController *weakSelf = self;
+
     _artShadowBox = [[UIView alloc] initWithFrame:CGRectZero];
     [[_artShadowBox layer] setShadowColor:[[UIColor blackColor] CGColor]];
     [[_artShadowBox layer] setShadowOpacity:0.45];
@@ -297,40 +316,105 @@ static UIImage *YTMSliderThumbImage(CGFloat diameter) {
     [[self view] addSubview:_artShadowBox];
 
     _artworkView = [[YTRoundedImageView alloc] initWithFrame:CGRectZero];
-    [_artworkView setCornerRadius:8];
-    [_artworkView setPlaceholderColor:YTColor(0x20FFFFFF)];
+    [_artworkView setCornerRadius:10];
+    [_artworkView setPlaceholderColor:YTColor(0x1EFFFFFF)];
     [_artShadowBox addSubview:_artworkView];
 
-    _titleLabel = YTLabel(YTMFontDisplayBold(22), [UIColor whiteColor], 2);
-    [[self view] addSubview:_titleLabel];
+    _titleRow = [[YTTappableView alloc] initWithFrame:CGRectZero];
+    [_titleRow setHighlights:NO];
+    [_titleRow setOnTap:^{
+        [weakSelf selectDrawerTab:2];
+    }];
+    [[self view] addSubview:_titleRow];
 
-    _artistLabel = YTLabel(YTFontRegular(15), YTColor(0xCCFFFFFF), 1);
+    _titleLabel = YTLabel(YTMFontDisplayBold(22), [UIColor whiteColor], 1);
+    [_titleRow addSubview:_titleLabel];
+
+    _titleChevron = [[UIImageView alloc] initWithFrame:CGRectZero];
+    [_titleChevron setContentMode:UIViewContentModeScaleAspectFit];
+    [_titleChevron setImage:YTTintedImage(YTImage(@"ytm_chevron_right"), [UIColor whiteColor])];
+    [_titleChevron setUserInteractionEnabled:NO];
+    [_titleRow addSubview:_titleChevron];
+
+    _artistLabel = YTLabel(YTFontRegular(15), YTColor(0xC2C9D6), 1);
     [[self view] addSubview:_artistLabel];
 
-    _actionsRow = [[UIView alloc] initWithFrame:CGRectZero];
-    [[self view] addSubview:_actionsRow];
+    // Горизонтальная полоса капсул-действий
+    _pillsScroll = [[UIScrollView alloc] initWithFrame:CGRectZero];
+    [_pillsScroll setShowsHorizontalScrollIndicator:NO];
+    [_pillsScroll setShowsVerticalScrollIndicator:NO];
+    [[self view] addSubview:_pillsScroll];
 
-    _likeBtn = [[YTTappableView alloc] initWithFrame:CGRectZero];
-    [_likeBtn setBackgroundColor:YTColor(0x16FFFFFF)];
-    [[_likeBtn layer] setCornerRadius:18];
+    // Капсула 1: Лайк + счётчики | Дизлайк
+    _ratingPill = [[UIView alloc] initWithFrame:CGRectZero];
+    [_ratingPill setBackgroundColor:YTColor(0x18FFFFFF)];
+    [[_ratingPill layer] setCornerRadius:18];
+    [_pillsScroll addSubview:_ratingPill];
+
+    _likeTap = [[YTTappableView alloc] initWithFrame:CGRectZero];
+    [_likeTap setHighlights:YES];
+    [_likeTap setOnTap:^{ [[YTMAudioEngine shared] rateCurrent:@"like"]; }];
+    [_ratingPill addSubview:_likeTap];
+
     _likeIcon = [[UIImageView alloc] initWithFrame:CGRectZero];
     [_likeIcon setContentMode:UIViewContentModeScaleAspectFit];
     [_likeIcon setUserInteractionEnabled:NO];
-    [_likeBtn addSubview:_likeIcon];
-    [_actionsRow addSubview:_likeBtn];
+    [_likeTap addSubview:_likeIcon];
 
-    _dislikeBtn = [[YTTappableView alloc] initWithFrame:CGRectZero];
-    [_dislikeBtn setBackgroundColor:YTColor(0x16FFFFFF)];
-    [[_dislikeBtn layer] setCornerRadius:18];
+    _ratingCountLabel = YTLabel(YTFontMedium(13), [UIColor whiteColor], 1);
+    [_likeTap addSubview:_ratingCountLabel];
+
+    _ratingDivider = [[UIView alloc] initWithFrame:CGRectZero];
+    [_ratingDivider setBackgroundColor:YTColor(0x28FFFFFF)];
+    [_ratingPill addSubview:_ratingDivider];
+
+    _dislikeTap = [[YTTappableView alloc] initWithFrame:CGRectZero];
+    [_dislikeTap setHighlights:YES];
+    [_dislikeTap setOnTap:^{ [[YTMAudioEngine shared] rateCurrent:@"dislike"]; }];
+    [_ratingPill addSubview:_dislikeTap];
+
     _dislikeIcon = [[UIImageView alloc] initWithFrame:CGRectZero];
     [_dislikeIcon setContentMode:UIViewContentModeScaleAspectFit];
     [_dislikeIcon setUserInteractionEnabled:NO];
-    [_dislikeBtn addSubview:_dislikeIcon];
-    [_actionsRow addSubview:_dislikeBtn];
+    [_dislikeTap addSubview:_dislikeIcon];
 
-    [_likeBtn setOnTap:^{ [[YTMAudioEngine shared] rateCurrent:@"like"]; }];
-    [_dislikeBtn setOnTap:^{ [[YTMAudioEngine shared] rateCurrent:@"dislike"]; }];
+    // Капсула 2: Сохранить (Открыть очередь/Текст или добавить в плейлист)
+    _savePill = [[YTTappableView alloc] initWithFrame:CGRectZero];
+    [_savePill setBackgroundColor:YTColor(0x18FFFFFF)];
+    [[_savePill layer] setCornerRadius:18];
+    [_savePill setHighlights:YES];
+    [_savePill setOnTap:^{ [weakSelf selectDrawerTab:0]; }];
+    [_pillsScroll addSubview:_savePill];
 
+    _saveIcon = [[UIImageView alloc] initWithFrame:CGRectZero];
+    [_saveIcon setContentMode:UIViewContentModeScaleAspectFit];
+    [_saveIcon setImage:YTTintedImage(YTImage(@"ytm_list_add"), [UIColor whiteColor])];
+    [_saveIcon setUserInteractionEnabled:NO];
+    [_savePill addSubview:_saveIcon];
+
+    _saveLabel = YTLabel(YTFontMedium(13), [UIColor whiteColor], 1);
+    [_saveLabel setText:@"Очередь"];
+    [_savePill addSubview:_saveLabel];
+
+    // Капсула 3: Поделиться
+    _sharePill = [[YTTappableView alloc] initWithFrame:CGRectZero];
+    [_sharePill setBackgroundColor:YTColor(0x18FFFFFF)];
+    [[_sharePill layer] setCornerRadius:18];
+    [_sharePill setHighlights:YES];
+    [_sharePill setOnTap:^{ [weakSelf shareCurrentTrack]; }];
+    [_pillsScroll addSubview:_sharePill];
+
+    _shareIcon = [[UIImageView alloc] initWithFrame:CGRectZero];
+    [_shareIcon setContentMode:UIViewContentModeScaleAspectFit];
+    [_shareIcon setImage:YTTintedImage(YTImage(@"ytm_share"), [UIColor whiteColor])];
+    [_shareIcon setUserInteractionEnabled:NO];
+    [_sharePill addSubview:_shareIcon];
+
+    _shareLabel = YTLabel(YTFontMedium(13), [UIColor whiteColor], 1);
+    [_shareLabel setText:@"Поделиться"];
+    [_sharePill addSubview:_shareLabel];
+
+    // Скраббер
     _slider = [[UISlider alloc] initWithFrame:CGRectZero];
     [_slider setMinimumTrackImage:YTMSliderTrackImage([UIColor whiteColor])
                          forState:UIControlStateNormal];
@@ -403,16 +487,36 @@ static UIImage *YTMSliderThumbImage(CGFloat diameter) {
 
 - (void)buildDrawer {
     _drawerView = [[UIView alloc] initWithFrame:CGRectZero];
-    [_drawerView setBackgroundColor:YTColor(0xE8161618)];
-    [[_drawerView layer] setCornerRadius:14];
+    [_drawerView setBackgroundColor:YTColor(0xEE101319)];
+    [[_drawerView layer] setCornerRadius:16];
     [[self view] addSubview:_drawerView];
 
+    __weak YTMNowPlayingViewController *weakSelf = self;
+
+    _drawerGripTap = [[YTTappableView alloc] initWithFrame:CGRectZero];
+    [_drawerGripTap setHighlights:NO];
+    [_drawerGripTap setOnTap:^{
+        [weakSelf setDrawerOpen:!weakSelf.drawerIsOpen];
+    }];
+    [_drawerView addSubview:_drawerGripTap];
+
+    _drawerGripBar = [[UIView alloc] initWithFrame:CGRectZero];
+    [_drawerGripBar setBackgroundColor:YTColor(0x48FFFFFF)];
+    [[_drawerGripBar layer] setCornerRadius:2];
+    [_drawerGripBar setUserInteractionEnabled:NO];
+    [_drawerGripTap addSubview:_drawerGripBar];
+
+    _drawerClosedTitle = YTLabel(YTFontMedium(14), YTColor(0xDCE2EC), 1);
+    [_drawerClosedTitle setTextAlignment:NSTextAlignmentCenter];
+    [_drawerClosedTitle setText:@"Далее • Текст • Похожие"];
+    [_drawerGripTap addSubview:_drawerClosedTitle];
+
     _drawerTabsBar = [[UIView alloc] initWithFrame:CGRectZero];
+    [_drawerTabsBar setHidden:YES];
     [_drawerView addSubview:_drawerTabsBar];
 
     NSArray *titles = @[@"ДАЛЕЕ", @"ТЕКСТ", @"ПОХОЖИЕ"];
     NSMutableArray *btns = [NSMutableArray array];
-    __weak YTMNowPlayingViewController *weakSelf = self;
 
     for (NSUInteger i = 0; i < [titles count]; i++) {
         YTTappableView *tb = [[YTTappableView alloc] initWithFrame:CGRectZero];
@@ -442,6 +546,7 @@ static UIImage *YTMSliderThumbImage(CGFloat diameter) {
     [_queueTable setSeparatorStyle:UITableViewCellSeparatorStyleNone];
     [_queueTable setBackgroundColor:[UIColor clearColor]];
     [_queueTable setBackgroundView:nil];
+    [_queueTable setHidden:YES];
     [_drawerView addSubview:_queueTable];
 
     _lyricsScroll = [[UIScrollView alloc] initWithFrame:CGRectZero];
@@ -471,6 +576,10 @@ static UIImage *YTMSliderThumbImage(CGFloat diameter) {
     [_drawerView addSubview:_drawerEmptyLabel];
 }
 
+- (BOOL)drawerIsOpen {
+    return _drawerOpen;
+}
+
 #pragma mark Логика шторки
 
 - (void)selectDrawerTab:(NSInteger)tab {
@@ -486,9 +595,21 @@ static UIImage *YTMSliderThumbImage(CGFloat diameter) {
 
 - (void)setDrawerOpen:(BOOL)open {
     _drawerOpen = open;
-    [UIView animateWithDuration:0.26 animations:^{
+    [_drawerClosedTitle setHidden:open];
+    [_drawerTabsBar setHidden:!open];
+
+    [UIView animateWithDuration:0.25 animations:^{
         [self layoutDrawerFrame];
     }];
+    if (open) {
+        [self updateDrawerContents];
+    } else {
+        [_queueTable setHidden:YES];
+        [_lyricsScroll setHidden:YES];
+        [_relatedTable setHidden:YES];
+        [_drawerSpinner setHidden:YES];
+        [_drawerEmptyLabel setHidden:YES];
+    }
     [self updateDrawerTabsAppearance];
 }
 
@@ -508,6 +629,9 @@ static UIImage *YTMSliderThumbImage(CGFloat diameter) {
 }
 
 - (void)updateDrawerContents {
+    if (!_drawerOpen) {
+        return;
+    }
     YTMAudioEngine *eng = [YTMAudioEngine shared];
     [_queueTable setHidden:(_drawerTab != 0)];
     [_lyricsScroll setHidden:(_drawerTab != 1)];
@@ -560,6 +684,12 @@ static UIImage *YTMSliderThumbImage(CGFloat diameter) {
     NSString *artist = [item.artistName length] > 0 ? item.artistName : [item displaySubtitle];
     [_artistLabel setText:(artist ?: @"")];
 
+    if ([eng.queueTitle length] > 0) {
+        [_drawerClosedTitle setText:eng.queueTitle];
+    } else {
+        [_drawerClosedTitle setText:@"Далее • Текст • Похожие"];
+    }
+
     if (![_lastArtUrl isEqualToString:item.thumbnail]) {
         _lastArtUrl = [item.thumbnail copy];
         [YTImageLoader loadInto:_artworkView url:item.thumbnail targetWidth:544];
@@ -574,17 +704,21 @@ static UIImage *YTMSliderThumbImage(CGFloat diameter) {
         }];
     }
 
-    // Режим Трек / Видео
-    [_songTabBtn setBackgroundColor:!eng.videoMode ? YTColor(0x38FFFFFF) : [UIColor clearColor]];
-    [_videoTabBtn setBackgroundColor:eng.videoMode ? YTColor(0x38FFFFFF) : [UIColor clearColor]];
-    [_songTabLabel setTextColor:!eng.videoMode ? [UIColor whiteColor] : YTColor(0xBBFFFFFF)];
-    [_videoTabLabel setTextColor:eng.videoMode ? [UIColor whiteColor] : YTColor(0xBBFFFFFF)];
+    // Режим Трек / Видео иконками
+    [_songTabBtn setBackgroundColor:!eng.videoMode ? YTColor(0x2EFFFFFF) : [UIColor clearColor]];
+    [_videoTabBtn setBackgroundColor:eng.videoMode ? YTColor(0x2EFFFFFF) : [UIColor clearColor]];
+    [_songTabIcon setImage:YTTintedImage(
+        YTImage(@"ytm_headset"),
+        !eng.videoMode ? [UIColor whiteColor] : YTColor(0x88FFFFFF))];
+    [_videoTabIcon setImage:YTTintedImage(
+        YTImage(@"ytm_video"),
+        eng.videoMode ? [UIColor whiteColor] : YTColor(0x88FFFFFF))];
 
     if (eng.videoMode && eng.player != nil) {
         if (_videoLayer == nil) {
             _videoLayer = [AVPlayerLayer playerLayerWithPlayer:eng.player];
             [_videoLayer setVideoGravity:AVLayerVideoGravityResizeAspect];
-            [_videoLayer setCornerRadius:8];
+            [_videoLayer setCornerRadius:10];
             [_videoLayer setMasksToBounds:YES];
             [_videoLayer setBackgroundColor:[[UIColor blackColor] CGColor]];
             [[_artShadowBox layer] addSublayer:_videoLayer];
@@ -597,17 +731,27 @@ static UIImage *YTMSliderThumbImage(CGFloat diameter) {
         [_videoLayer setHidden:YES];
     }
 
-    // Оценка
+    // Капсула лайков и дизлайков со счётчиками
     BOOL liked = [eng.rating isEqualToString:@"like"];
     BOOL disliked = [eng.rating isEqualToString:@"dislike"];
-    [_likeBtn setBackgroundColor:liked ? [UIColor whiteColor] : YTColor(0x1CFFFFFF)];
+
     [_likeIcon setImage:YTTintedImage(
         YTImage(liked ? @"ytm_like_on" : @"ytm_like"),
-        liked ? [UIColor blackColor] : [UIColor whiteColor])];
-    [_dislikeBtn setBackgroundColor:disliked ? [UIColor whiteColor] : YTColor(0x1CFFFFFF)];
+        [UIColor whiteColor])];
     [_dislikeIcon setImage:YTTintedImage(
         YTImage(disliked ? @"ytm_dislike_on" : @"ytm_dislike"),
-        disliked ? [UIColor blackColor] : [UIColor whiteColor])];
+        [UIColor whiteColor])];
+
+    NSString *countStr = nil;
+    if ([eng.likeCountText length] > 0 && [eng.dislikeCountText length] > 0) {
+        countStr = [NSString stringWithFormat:@"%@ • %@", eng.likeCountText, eng.dislikeCountText];
+    } else if ([eng.likeCountText length] > 0) {
+        countStr = eng.likeCountText;
+    } else if (liked) {
+        countStr = @"Нравится";
+    }
+    [_ratingCountLabel setText:(countStr ?: @"")];
+    [_ratingPill setBackgroundColor:(liked || disliked) ? YTColor(0x2AFFFFFF) : YTColor(0x18FFFFFF)];
 
     // Транспорт
     [_shuffleIcon setImage:YTTintedImage(
@@ -647,11 +791,11 @@ static UIImage *YTMSliderThumbImage(CGFloat diameter) {
 }
 
 - (void)applyArtworkTint:(UIColor *)color {
-    _topTintColor = color ?: YTColor(0x1E1E24);
+    _topTintColor = color ?: YTColor(0x182334);
     [_bgGradient setColors:@[
         (id)[_topTintColor CGColor],
-        (id)[YTColor(0x0D0D10) CGColor],
-        (id)[YTColor(0x030303) CGColor]
+        (id)[YTColor(0x0D131D) CGColor],
+        (id)[YTColor(0x06080D) CGColor]
     ]];
 }
 
@@ -679,7 +823,7 @@ static UIImage *YTMSliderThumbImage(CGFloat diameter) {
     }
 }
 
-#pragma mark Скраббер и меню
+#pragma mark Скраббер, шаринг и меню
 
 - (void)scrubBegin {
     _scrubbing = YES;
@@ -700,6 +844,23 @@ static UIImage *YTMSliderThumbImage(CGFloat diameter) {
     }
 }
 
+- (void)shareCurrentTrack {
+    YTMItem *cur = [YTMAudioEngine shared].currentItem;
+    if ([cur.videoId length] == 0) {
+        return;
+    }
+    NSString *link = [NSString stringWithFormat:@"https://music.youtube.com/watch?v=%@", cur.videoId];
+    Class activityClass = NSClassFromString(@"UIActivityViewController");
+    if (activityClass != nil) {
+        NSURL *url = [NSURL URLWithString:link];
+        UIViewController *sheet = [[activityClass alloc] initWithActivityItems:@[url]
+                                                         applicationActivities:nil];
+        [self presentViewController:sheet animated:YES completion:nil];
+    } else {
+        [[UIPasteboard generalPasteboard] setString:link];
+    }
+}
+
 - (void)showMoreMenu {
     YTMItem *cur = [YTMAudioEngine shared].currentItem;
     if (cur == nil) {
@@ -710,6 +871,8 @@ static UIImage *YTMSliderThumbImage(CGFloat diameter) {
                                               cancelButtonTitle:@"Отмена"
                                          destructiveButtonTitle:nil
                                               otherButtonTitles:@"Скопировать ссылку",
+                                                                @"Текст песни",
+                                                                @"Похожие треки",
                                                                 @"Остановить плеер",
                                                                 nil];
     [sheet showInView:[self view]];
@@ -721,6 +884,10 @@ static UIImage *YTMSliderThumbImage(CGFloat diameter) {
         NSString *link = [NSString stringWithFormat:@"https://music.youtube.com/watch?v=%@", cur.videoId];
         [[UIPasteboard generalPasteboard] setString:link];
     } else if (buttonIndex == 1) {
+        [self selectDrawerTab:1];
+    } else if (buttonIndex == 2) {
+        [self selectDrawerTab:2];
+    } else if (buttonIndex == 3) {
         [[YTMAudioEngine shared] stop];
         [self dismissViewControllerAnimated:YES completion:nil];
     }
@@ -807,26 +974,33 @@ static UIImage *YTMSliderThumbImage(CGFloat diameter) {
 
 - (void)layoutDrawerFrame {
     CGRect box = [[self view] bounds];
-    CGFloat topY = _drawerOpen ? (YTStatusBarHeight() + 56) : (box.size.height - 54);
+    CGFloat closedH = 56;
+    CGFloat topY = _drawerOpen ? (YTStatusBarHeight() + 54) : (box.size.height - closedH);
     [_drawerView setFrame:CGRectMake(0, topY, box.size.width, box.size.height - topY)];
 
     CGRect db = [_drawerView bounds];
-    [_drawerTabsBar setFrame:CGRectMake(0, 0, db.size.width, 50)];
+    [_drawerGripTap setFrame:CGRectMake(0, 0, db.size.width, _drawerOpen ? 26 : closedH)];
+    [_drawerGripBar setFrame:CGRectMake(floor((db.size.width - 36) / 2.0), 8, 36, 4)];
+    [_drawerClosedTitle setFrame:CGRectMake(20, 18, db.size.width - 40, 24)];
+
+    CGFloat tabsTop = 24;
+    [_drawerTabsBar setFrame:CGRectMake(0, tabsTop, db.size.width, 46)];
     CGFloat tw = floor(db.size.width / 3.0);
     for (NSUInteger i = 0; i < [_drawerTabButtons count]; i++) {
         YTTappableView *tb = [_drawerTabButtons objectAtIndex:i];
-        [tb setFrame:CGRectMake(i * tw, 0, tw, 50)];
+        [tb setFrame:CGRectMake(i * tw, 0, tw, 46)];
         UILabel *lbl = (UILabel *)[tb viewWithTag:101];
-        [lbl setFrame:CGRectMake(0, 0, tw, 50)];
+        [lbl setFrame:CGRectMake(0, 0, tw, 46)];
     }
 
-    CGRect body = CGRectMake(0, 52, db.size.width, MAX(0, db.size.height - 52));
+    CGFloat bodyTop = tabsTop + 48;
+    CGRect body = CGRectMake(0, bodyTop, db.size.width, MAX(0, db.size.height - bodyTop));
     [_queueTable setFrame:body];
     [_lyricsScroll setFrame:body];
     [_relatedTable setFrame:body];
     [_drawerSpinner setFrame:CGRectMake((db.size.width - 30) / 2.0,
-                                        52 + (body.size.height - 30) / 2.0, 30, 30)];
-    [_drawerEmptyLabel setFrame:CGRectMake(24, 52 + (body.size.height - 44) / 2.0,
+                                        bodyTop + (body.size.height - 30) / 2.0, 30, 30)];
+    [_drawerEmptyLabel setFrame:CGRectMake(24, bodyTop + (body.size.height - 44) / 2.0,
                                            db.size.width - 48, 44)];
     if (_drawerOpen && _drawerTab == 1) {
         [self layoutLyrics];
@@ -847,27 +1021,23 @@ static UIImage *YTMSliderThumbImage(CGFloat diameter) {
     [_moreBtn setFrame:CGRectMake(box.size.width - 52, 2, 44, 44)];
     [_moreIcon setFrame:CGRectMake(11, 11, 22, 22)];
 
-    CGFloat pillW = 148;
-    [_modePill setFrame:CGRectMake((box.size.width - pillW) / 2.0, 9, pillW, 30)];
-    [_songTabBtn setFrame:CGRectMake(2, 2, 72, 26)];
-    [_songTabLabel setFrame:CGRectMake(0, 0, 72, 26)];
-    [_videoTabBtn setFrame:CGRectMake(74, 2, 72, 26)];
-    [_videoTabLabel setFrame:CGRectMake(0, 0, 72, 26)];
+    CGFloat pillW = 104;
+    [_modePill setFrame:CGRectMake((box.size.width - pillW) / 2.0, 7, pillW, 34)];
+    [_songTabBtn setFrame:CGRectMake(2, 2, 50, 30)];
+    [_songTabIcon setFrame:CGRectMake(15, 5, 20, 20)];
+    [_videoTabBtn setFrame:CGRectMake(52, 2, 50, 30)];
+    [_videoTabIcon setFrame:CGRectMake(15, 5, 20, 20)];
 
     CGFloat padX = 24;
     CGFloat contentW = box.size.width - padX * 2;
-    CGFloat bottomReserved = 54;
+    CGFloat bottomReserved = 62;
     CGFloat availH = box.size.height - (topPad + 48) - bottomReserved;
 
-    CGFloat minTitleH = ceil([[_titleLabel font] lineHeight]);
-    CGFloat th = YTTextHeight([_titleLabel text], [_titleLabel font], contentW - 88, 2);
-    if (th < minTitleH) { th = minTitleH; }
-
-    // Подбираем размер обложки с учётом высоты 1- или 2-строчного названия
-    CGFloat controlsH = th + 30 + 48 + 68 + 14;
-    CGFloat artSide = MIN(contentW, MAX(150, availH - controlsH - 18));
+    CGFloat titleH = ceil([[_titleLabel font] lineHeight]);
+    CGFloat controlsH = titleH + 22 + 12 + 36 + 14 + 42 + 68 + 10;
+    CGFloat artSide = MIN(contentW, MAX(140, availH - controlsH - 14));
     CGFloat artX = floor((box.size.width - artSide) / 2.0);
-    CGFloat artY = topPad + 54 + MAX(0, floor((availH - artSide - controlsH) / 2.0));
+    CGFloat artY = topPad + 50 + MAX(0, floor((availH - artSide - controlsH) / 2.0));
 
     [_artShadowBox setFrame:CGRectMake(artX, artY, artSide, artSide)];
     [_artworkView setFrame:CGRectMake(0, 0, artSide, artSide)];
@@ -875,22 +1045,61 @@ static UIImage *YTMSliderThumbImage(CGFloat diameter) {
         [_videoLayer setFrame:CGRectMake(0, 0, artSide, artSide)];
     }
 
-    CGFloat y = artY + artSide + 18;
-    [_titleLabel setFrame:CGRectMake(padX, y, contentW - 88, th)];
-    [_artistLabel setFrame:CGRectMake(padX, y + th + 3, contentW - 88, 20)];
+    // Название + > + исполнитель слева во всю ширину
+    CGFloat y = artY + artSide + 16;
+    [_titleRow setFrame:CGRectMake(padX, y, contentW, titleH)];
+    CGSize tSize = [[_titleLabel text] sizeWithFont:[_titleLabel font]];
+    CGFloat textW = MIN(contentW - 22, ceil(tSize.width));
+    [_titleLabel setFrame:CGRectMake(0, 0, textW, titleH)];
+    [_titleChevron setFrame:CGRectMake(textW + 4, floor((titleH - 16) / 2.0), 16, 16)];
+    [_titleChevron setHidden:([[_titleLabel text] length] == 0)];
 
-    [_actionsRow setFrame:CGRectMake(box.size.width - padX - 80, y + 2, 80, 36)];
-    [_likeBtn setFrame:CGRectMake(0, 0, 36, 36)];
-    [_likeIcon setFrame:CGRectMake(8, 8, 20, 20)];
-    [_dislikeBtn setFrame:CGRectMake(44, 0, 36, 36)];
-    [_dislikeIcon setFrame:CGRectMake(8, 8, 20, 20)];
+    [_artistLabel setFrame:CGRectMake(padX, y + titleH + 2, contentW, 20)];
 
-    y = y + th + 30;
-    [_slider setFrame:CGRectMake(padX, y, contentW, 24)];
-    [_elapsedLabel setFrame:CGRectMake(padX, y + 24, 80, 16)];
-    [_durationLabel setFrame:CGRectMake(box.size.width - padX - 80, y + 24, 80, 16)];
+    // Горизонтальная лента капсул: [👍 37K • 785 | 👎]  [≡+ Очередь]  [↪ Поделиться]
+    CGFloat pillsY = y + titleH + 2 + 20 + 12;
+    [_pillsScroll setFrame:CGRectMake(0, pillsY, box.size.width, 36)];
 
-    CGFloat transY = y + 48;
+    CGFloat px = padX;
+    NSString *cnt = [_ratingCountLabel text];
+    CGFloat cntW = ([cnt length] > 0) ? ceil([cnt sizeWithFont:[_ratingCountLabel font]].width) + 6 : 0;
+    CGFloat likeW = 14 + 20 + cntW + 10;
+    CGFloat dislikeW = 42;
+    CGFloat ratingW = likeW + 1 + dislikeW;
+
+    [_ratingPill setFrame:CGRectMake(px, 0, ratingW, 36)];
+    [_likeTap setFrame:CGRectMake(0, 0, likeW, 36)];
+    [_likeIcon setFrame:CGRectMake(14, 8, 20, 20)];
+    [_ratingCountLabel setFrame:CGRectMake(38, 0, cntW, 36)];
+    [_ratingDivider setFrame:CGRectMake(likeW, 9, 1, 18)];
+    [_dislikeTap setFrame:CGRectMake(likeW + 1, 0, dislikeW, 36)];
+    [_dislikeIcon setFrame:CGRectMake(10, 8, 20, 20)];
+    px += ratingW + 10;
+
+    CGFloat saveTextW = ceil([[_saveLabel text] sizeWithFont:[_saveLabel font]].width);
+    CGFloat saveW = 14 + 20 + 6 + saveTextW + 16;
+    [_savePill setFrame:CGRectMake(px, 0, saveW, 36)];
+    [_saveIcon setFrame:CGRectMake(14, 8, 20, 20)];
+    [_saveLabel setFrame:CGRectMake(40, 0, saveTextW, 36)];
+    px += saveW + 10;
+
+    CGFloat shareTextW = ceil([[_shareLabel text] sizeWithFont:[_shareLabel font]].width);
+    CGFloat shareW = 14 + 20 + 6 + shareTextW + 16;
+    [_sharePill setFrame:CGRectMake(px, 0, shareW, 36)];
+    [_shareIcon setFrame:CGRectMake(14, 8, 20, 20)];
+    [_shareLabel setFrame:CGRectMake(40, 0, shareTextW, 36)];
+    px += shareW + padX;
+
+    [_pillsScroll setContentSize:CGSizeMake(MAX(px, box.size.width), 36)];
+
+    // Скраббер
+    CGFloat scrubY = pillsY + 36 + 14;
+    [_slider setFrame:CGRectMake(padX, scrubY, contentW, 24)];
+    [_elapsedLabel setFrame:CGRectMake(padX, scrubY + 23, 80, 16)];
+    [_durationLabel setFrame:CGRectMake(box.size.width - padX - 80, scrubY + 23, 80, 16)];
+
+    // Транспорт
+    CGFloat transY = scrubY + 44;
     CGFloat playSize = 68;
     [_playBtn setFrame:CGRectMake((box.size.width - playSize) / 2.0, transY, playSize, playSize)];
     [_playIcon setFrame:CGRectMake((playSize - 34) / 2.0, (playSize - 34) / 2.0, 34, 34)];

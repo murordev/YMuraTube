@@ -731,14 +731,20 @@ forHTTPHeaderField:@"Accept-Language"];
         [out setObject:qTitle forKey:@"title"];
     }
 
-    // Текущее состояние лайка/дизлайка трека (для вошедших)
-    NSDictionary *likeBtn = [YTJson findFirst:@"likeButtonRenderer" in:json limit:5000];
+    // Текущее состояние лайка/дизлайка трека (playerOverlays лежит на верхнем уровне)
+    NSDictionary *overlays = [YTJson objectIn:json key:@"playerOverlays"];
+    NSDictionary *likeBtn = [YTJson findFirst:@"likeButtonRenderer"
+                                           in:(overlays ?: json)
+                                        limit:800];
     if (likeBtn != nil) {
         NSString *status = [YTJson textIn:likeBtn key:@"likeStatus"];
+        NSLog(@"[YMuraTube/Оценка] Текущий статус %@: %@", videoId, status ?: @"nil");
         if ([status isEqualToString:@"LIKE"]) {
             [out setObject:@"like" forKey:@"rating"];
         } else if ([status isEqualToString:@"DISLIKE"]) {
             [out setObject:@"dislike" forKey:@"rating"];
+        } else if ([status length] > 0) {
+            [out setObject:@"none" forKey:@"rating"];
         }
     }
 
@@ -870,11 +876,13 @@ forHTTPHeaderField:@"Accept-Language"];
     if ([YTWebAuth isSignedIn]) {
         NSDictionary *body = @{@"target": @{@"videoId": videoId}};
         NSDictionary *json = [self post:endpoint body:body queryString:nil ttl:0];
-        if (json != nil) {
-            NSLog(@"[YMuraTube/Оценка] %@ для %@: принята (WEB_REMIX)", endpoint, videoId);
+        if (json != nil && [YTJson objectIn:json key:@"error"] == nil) {
+            NSLog(@"[YMuraTube/Оценка] %@ для %@: принята (WEB_REMIX, keys=%@)",
+                  endpoint, videoId, [json allKeys]);
             return YES;
         }
-        NSLog(@"[YMuraTube/Оценка] %@ для %@: отказ WEB_REMIX", endpoint, videoId);
+        NSLog(@"[YMuraTube/Оценка] %@ для %@: отказ WEB_REMIX (%@)",
+              endpoint, videoId, [YTJson objectIn:json key:@"error"]);
     }
 
     return [YTApi rate:videoId as:action params:nil];

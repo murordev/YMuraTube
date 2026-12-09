@@ -1,6 +1,7 @@
 #import "YTMAudioEngine.h"
 
 #import "YTApi.h"
+#import "YTDislikes.h"
 #import "YTHlsProxy.h"
 #import "YTJson.h"
 #import "YTMModels.h"
@@ -326,6 +327,9 @@ static NSString *const YTMRecentHistoryKey = @"YTMRecentHistoryV1";
     _relatedBrowseId = nil;
     _relatedPage = nil;
     _rating = nil;
+    _likeCountText = nil;
+    _dislikeCountText = nil;
+    _queueTitle = nil;
     _userRatedThisTrack = NO;
     _playerResponse = nil;
     _sentInitialReport = NO;
@@ -385,12 +389,16 @@ static NSString *const YTMRecentHistoryKey = @"YTMRecentHistoryV1";
 
             _lyricsBrowseId = [q objectForKey:@"lyricsBrowseId"];
             _relatedBrowseId = [q objectForKey:@"relatedBrowseId"];
+            NSString *qt = [q objectForKey:@"title"];
+            if ([qt length] > 0) {
+                _queueTitle = [qt copy];
+            }
 
             NSString *serverRating = [q objectForKey:@"rating"];
             if (!_userRatedThisTrack && [serverRating length] > 0) {
-                _rating = [serverRating copy];
-                [self postState];
+                _rating = [serverRating isEqualToString:@"none"] ? nil : [serverRating copy];
             }
+            [self postState];
 
             if (fetchQueue) {
                 NSArray *qItems = [q objectForKey:@"items"];
@@ -426,6 +434,36 @@ static NSString *const YTMRecentHistoryKey = @"YTMRecentHistoryV1";
             [[NSNotificationCenter defaultCenter]
                 postNotificationName:YTMAudioExtrasChangedNotification
                               object:self];
+        });
+    });
+
+    // 3. Параллельно грузим счётчик лайков и дизлайков
+    YTAsync(^{
+        NSDictionary *details = [YTApi videoDetails:videoId];
+        NSString *likes = [details objectForKey:@"likes"];
+        NSNumber *dislikes = [YTDislikes countFor:videoId];
+        NSString *disStr = nil;
+        if (dislikes != nil) {
+            long long d = [dislikes longLongValue];
+            if (d >= 1000000) {
+                disStr = [NSString stringWithFormat:@"%.1fM", d / 1000000.0];
+            } else if (d >= 1000) {
+                disStr = [NSString stringWithFormat:@"%.0fK", d / 1000.0];
+            } else if (d > 0) {
+                disStr = [NSString stringWithFormat:@"%lld", d];
+            }
+        }
+        YTMain(^{
+            if (token != _loadToken) {
+                return;
+            }
+            if ([likes length] > 0) {
+                _likeCountText = [likes copy];
+            }
+            if ([disStr length] > 0) {
+                _dislikeCountText = [disStr copy];
+            }
+            [self postState];
         });
     });
 }

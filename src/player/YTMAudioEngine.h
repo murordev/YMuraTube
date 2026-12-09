@@ -45,6 +45,9 @@ extern NSString *const YTMAudioHistoryChangedNotification;
 
 /** Состояние оценки текущего трека: @"like", @"dislike" или nil. */
 @property (nonatomic, readonly) NSString *rating;
+@property (nonatomic, readonly) NSString *likeCountText;
+@property (nonatomic, readonly) NSString *dislikeCountText;
+@property (nonatomic, readonly) NSString *queueTitle;
 
 - (void)playItem:(YTMItem *)item;
 - (void)playItems:(NSArray *)items atIndex:(NSInteger)index;

@@ -1,0 +1,9 @@
+Package: ru.ymuratube.app
+Name: YMuraTube
+Version: 0.1
+Architecture: iphoneos-arm
+Description: Клиент YouTube Music для iOS 5.1 и новее
+Maintainer: muror
+Author: muror
+Section: Multimedia
+Depends: firmware (>= 5.1)

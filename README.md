@@ -64,10 +64,10 @@ The resulting packages will be available in the `packages/` directory.
 
 ## 📲 Compatibility
 
-| Architecture | Minimum iOS | Tested Devices |
+| Architecture | Minimum iOS | Supported iOS & Devices |
 | :---: | :---: | :---: |
-| **armv7** (32-bit) | iOS 5.1 | iPhone 3GS, iPhone 4, iPhone 4S, iPhone 5, iPhone 5C, iPad 1–4, iPod touch 4–5 |
-| **arm64** (64-bit) | iOS 7.0 | iPhone 5S up to iPhone 7, iPad Air, iPad mini 2+ |
+| **armv7** (32-bit) | iOS 5.1 | iOS 5.1 – iOS 10.3.4 (iPhone 3GS, iPhone 4, iPhone 4S, iPhone 5, iPhone 5C, iPad 1–4, iPod touch 4–5) |
+| **arm64** (64-bit) | iOS 7.0 | iOS 7.0 – iOS 27+ (All arm64 devices: iPhone 5S through modern iPhones, iPad Air / Pro / mini) |
 
 ---
 

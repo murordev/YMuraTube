@@ -1,39 +1,82 @@
-# YMuraTube
+<div align="center">
 
-A native YouTube Music client designed for iOS 5.1 and newer (`armv7` + `arm64`).
+# 🎵 YMuraTube
 
-## Features
+**A modern, lightweight native YouTube Music client tailored for legacy iOS devices.**
 
-- Modern YouTube Music interface tailored for legacy iOS devices
-- Home, Explore, and Library tabs with personal recommendations and playlists
-- Audio playback engine with background audio support and lock screen controls
-- Now Playing screen with queue management, lyrics, and related tracks
-- Dual language interface support (English / Russian)
-- Native build supporting both 32-bit (`armv7`) and 64-bit (`arm64`) architectures
+[![iOS](https://img.shields.io/badge/iOS-5.1%20%2B-000000.svg?style=flat-square&logo=apple&logoColor=white)](https://apple.com)
+[![Architecture](https://img.shields.io/badge/Arch-armv7%20%7C%20arm64-critical.svg?style=flat-square)](https://github.com/murordev/YMuraTube)
+[![License](https://img.shields.io/badge/License-GPLv3-blue.svg?style=flat-square)](LICENSE)
+[![Telegram](https://img.shields.io/badge/Telegram-@murordev-2CA5E0.svg?style=flat-square&logo=telegram&logoColor=white)](https://t.me/murordev)
 
-## Building from Source
+<br/>
 
-The project builds with native Theos on macOS:
+Designed from scratch with Objective-C and Theos to bring the full modern YouTube Music experience to vintage iPhones and iPads without compromise.
+
+</div>
+
+---
+
+## ✨ Features
+
+- 🎧 **Authentic Modern UI** — True-to-life 3-tab layout: **Home**, **Explore**, and **Library** with Speed Dial shortcuts, personalized mixes, and mood categories.
+- 📱 **Now Playing & Mini-Player** — Smooth interactive player with artwork gestures, queue management, lyrics, and related tracks.
+- 🔊 **Uninterrupted Background Playback** — Native audio session handling with lock screen controls, Remote Control events, and background continuation even during long pauses.
+- ⚡ **Full Architecture Support** — Universal fat binary covering both 32-bit legacy devices (`armv7`, iOS 5.1+) and modern 64-bit hardware (`arm64`).
+- 🌐 **Dual Localization** — Complete support for both **English** and **Russian** interface languages with custom native dialogs.
+- 🔐 **Persistent Web Session** — Secure Google account login with seamless cookie preservation across reboots and reinstalls.
+
+---
+
+## 🛠️ Building from Source
+
+### Prerequisites
+
+- macOS with [Theos](https://theos.dev) installed
+- iOS SDK (`iPhoneOS9.3.sdk` or suitable legacy SDK configured in Theos)
+
+### Compilation
 
 ```bash
+# Set your Theos environment path
 export THEOS=$HOME/theos
 
-# Debug build with logging
+# Build debug package (.deb and .ipa) with verbose logging
 make package ipa
 
-# Release build
+# Build production release package
 make package ipa FINALPACKAGE=1
+```
 
-# Validate Mach-O binary architectures and minimum OS requirements
+### Binary Verification
+
+Validate Mach-O slice compatibility and minimal deployment target:
+
+```bash
 python3 tools/check-macho.py packages/ru.ymuratube.app_*.ipa
 ```
 
-Output `.deb` and `.ipa` packages will be placed in the `packages/` directory.
+The resulting packages will be available in the `packages/` directory.
 
-## Author
+---
 
-- Telegram: [@murordev](https://t.me/murordev)
+## 📲 Compatibility
 
-## License
+| Architecture | Minimum iOS | Tested Devices |
+| :---: | :---: | :---: |
+| **armv7** (32-bit) | iOS 5.1 | iPhone 3GS, iPhone 4, iPhone 4S, iPhone 5, iPhone 5C, iPad 1–4, iPod touch 4–5 |
+| **arm64** (64-bit) | iOS 7.0 | iPhone 5S up to iPhone 7, iPad Air, iPad mini 2+ |
 
-This project is licensed under the GNU General Public License v3.0 — see the [LICENSE](LICENSE) file for details.
+---
+
+## 📬 Contact & Support
+
+For questions, suggestions, or bug reports, feel free to reach out:
+
+[![Telegram Contact](https://img.shields.io/badge/Chat-Telegram-2CA5E0?style=for-the-badge&logo=telegram&logoColor=white)](https://t.me/murordev)
+
+---
+
+## 📄 License
+
+This project is open-source and distributed under the terms of the **GNU General Public License v3.0**. See the [LICENSE](LICENSE) file for more information.

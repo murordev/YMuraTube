@@ -1,184 +1,128 @@
 #import "YTTheme.h"
-
 #import "YTSkin.h"
 #import "YTStrings.h"
-
 NSString *const YTThemeChangedNotification = @"YTThemeChanged";
-
 NSString *const YTThemeSystem = @"system";
 NSString *const YTThemeLight  = @"light";
 NSString *const YTThemeDark   = @"dark";
-
 static NSString *const YTThemeKey = @"yt_theme";
-
 UIColor *YTColor(uint32_t argb) {
-    // Без альфы в старшем байте — значит, цвет непрозрачный. Так записано
-    // большинство значений в App.xaml: #0F0F0F, #272727 и прочие.
     CGFloat alpha = (argb & 0xFF000000u) != 0 ? ((argb >> 24) & 0xFF) / 255.0 : 1.0;
-
     return [UIColor colorWithRed:((argb >> 16) & 0xFF) / 255.0
                            green:((argb >> 8) & 0xFF) / 255.0
                             blue:(argb & 0xFF) / 255.0
                            alpha:alpha];
 }
-
 @implementation YTTheme
-
 + (NSString *)mode {
-    // Пока принудительно используется только тёмная тема.
     return YTThemeDark;
 }
-
 + (void)setMode:(NSString *)mode {
     [[NSUserDefaults standardUserDefaults] setObject:YTThemeDark forKey:YTThemeKey];
     [[NSUserDefaults standardUserDefaults] synchronize];
-
     [[NSNotificationCenter defaultCenter] postNotificationName:YTThemeChangedNotification
                                                         object:nil];
 }
-
 + (NSString *)titleForMode:(NSString *)mode {
     if ([mode isEqualToString:YTThemeLight]) {
         return YTLoc(@"Светлая");
     }
-
     if ([mode isEqualToString:YTThemeDark]) {
         return YTLoc(@"Тёмная");
     }
-
     return YTLoc(@"Как в системе");
 }
-
 + (BOOL)isDark {
     return YES;
 }
-
 #pragma mark Фирменные цвета
-
 + (UIColor *)brandRed {
     return YTColor(0xFF0033);
 }
-
 + (UIColor *)accentBlue {
     return YTColor(0x3EA6FF);
 }
-
 #pragma mark Палитра App.xaml
-
 + (UIColor *)background {
     if ([YTSkin isClassic]) {
         return [self isDark] ? YTColor(0x1B1B1B) : YTColor(0xC8CDD4);
     }
-
     return [self isDark] ? YTColor(0x030303) : YTColor(0xFFFFFF);
 }
-
 + (UIColor *)surface {
     if ([YTSkin isClassic]) {
         return [self isDark] ? YTColor(0x2A2A2A) : YTColor(0xFFFFFF);
     }
-
     return [self isDark] ? YTColor(0x212121) : YTColor(0xF2F2F2);
 }
-
 + (UIColor *)surfaceAlt {
     if ([YTSkin isClassic]) {
         return [self isDark] ? YTColor(0x202020) : YTColor(0xEDEFF2);
     }
-
     return [self isDark] ? YTColor(0x141414) : YTColor(0xF7F7F7);
 }
-
 + (UIColor *)surfaceHover {
     if ([YTSkin isClassic]) {
         return [self isDark] ? YTColor(0x343434) : YTColor(0xDCE0E6);
     }
-
     return [self isDark] ? YTColor(0x2E2E2E) : YTColor(0xE8E8E8);
 }
-
 + (UIColor *)primaryText {
     if ([YTSkin isClassic]) {
         return [self isDark] ? YTColor(0xF2F2F2) : YTColor(0x000000);
     }
-
     return [self isDark] ? YTColor(0xFFFFFF) : YTColor(0x0F0F0F);
 }
-
 + (UIColor *)secondaryText {
     if ([YTSkin isClassic]) {
         return [self isDark] ? YTColor(0xA5A5A5) : YTColor(0x4C566C);
     }
-
     return [self isDark] ? YTColor(0xAAAAAA) : YTColor(0x606060);
 }
-
 + (UIColor *)mutedText {
     if ([YTSkin isClassic]) {
         return [self isDark] ? YTColor(0x8A8A8A) : YTColor(0x6D7480);
     }
-
     return [self isDark] ? YTColor(0x8E8E8E) : YTColor(0x777777);
 }
-
 + (UIColor *)divider {
     if ([YTSkin isClassic]) {
         return [self isDark] ? YTColor(0x0B0B0B) : YTColor(0xA9ABAE);
     }
-
     return [self isDark] ? YTColor(0x242424) : YTColor(0xE5E5E5);
 }
-
 + (UIColor *)videoPlaceholder {
     return [self isDark] ? YTColor(0x000000) : YTColor(0xCECECE);
 }
-
 + (UIColor *)avatarPlaceholder {
     if ([YTSkin isClassic]) {
         return [self isDark] ? YTColor(0x3A3A3A) : YTColor(0xB9BEC6);
     }
-
     return [self isDark] ? YTColor(0x333333) : YTColor(0xD9D9D9);
 }
-
 + (UIColor *)loadingRing {
     return [self isDark] ? YTColor(0xFFFFFF) : YTColor(0x000000);
 }
-
 + (UIColor *)primaryActionBackground {
     return [self isDark] ? YTColor(0xF1F1F1) : YTColor(0x0F0F0F);
 }
-
 + (UIColor *)primaryActionForeground {
     return [self isDark] ? YTColor(0x0F0F0F) : YTColor(0xFFFFFF);
 }
-
 + (UIColor *)badge {
     return YTColor(0xCC000000);
 }
-
 + (UIColor *)barText {
     return [YTSkin isClassic] ? YTColor(0xF5F5F5) : [self primaryText];
 }
-
 + (UIColor *)cardText {
-    // Светлый лист только в светлой теме; в тёмной карточка тёмная,
-    // и подпись на ней — обычная светлая.
     return ([YTSkin isClassic] && ![self isDark]) ? YTColor(0x1A1A1A) : [self primaryText];
 }
-
 + (UIColor *)cardSecondaryText {
     return ([YTSkin isClassic] && ![self isDark]) ? YTColor(0x5A6068) : [self secondaryText];
 }
-
 + (UIStatusBarStyle)statusBarStyle {
-    // На тёмном фоне нужны светлые значки. UIStatusBarStyleLightContent
-    // существует с iOS 5.0 — ровно с нашей нижней границы.
-    //
-    // У объёмного оформления полоса тёмная в обеих темах — значит и
-    // значки системы над ней всегда светлые.
     return ([self isDark] || [YTSkin isClassic])
         ? UIStatusBarStyleLightContent : UIStatusBarStyleDefault;
 }
-
 @end

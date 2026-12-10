@@ -1,5 +1,4 @@
 #import "YTMExploreView.h"
-
 #import "YTMAudioEngine.h"
 #import "YTMCollectionViewController.h"
 #import "YTMModels.h"
@@ -8,10 +7,8 @@
 #import "YTMViews.h"
 #import "YTTheme.h"
 #import "YTUtil.h"
-
 @interface YTMExploreView () <UITableViewDataSource, UITableViewDelegate, YTMInteractionDelegate>
 @end
-
 @implementation YTMExploreView {
     UITableView *_table;
     YTRefreshHeader *_refresh;
@@ -20,16 +17,13 @@
     YTGeneration *_gen;
     BOOL _loaded;
 }
-
 - (id)initWithFrame:(CGRect)frame {
     self = [super initWithFrame:frame];
     if (self == nil) {
         return nil;
     }
-
     _gen = [[YTGeneration alloc] init];
     [self setBackgroundColor:[YTTheme background]];
-
     _table = [[UITableView alloc] initWithFrame:CGRectZero style:UITableViewStylePlain];
     [_table setDataSource:self];
     [_table setDelegate:self];
@@ -37,37 +31,30 @@
     [_table setBackgroundColor:[YTTheme background]];
     [_table setBackgroundView:nil];
     [self addSubview:_table];
-
     __weak YTMExploreView *weakSelf = self;
     _refresh = [YTRefreshHeader attachedTo:_table action:^{
         [weakSelf reload];
     }];
-
     _status = [[YTStatusView alloc] initWithFrame:CGRectZero];
     [self addSubview:_status];
-
     return self;
 }
-
 - (void)activate {
     if (!_loaded) {
         _loaded = YES;
         [self reload];
     }
 }
-
 - (void)applyTheme {
     [self setBackgroundColor:[YTTheme background]];
     [_table setBackgroundColor:[YTTheme background]];
     [_table reloadData];
 }
-
 - (void)reload {
     if ([_shelves count] == 0 && ![_refresh isRefreshing]) {
         [_status showBusy];
     }
     NSInteger g = [_gen next];
-
     YTAsync(^{
         YTMPage *page = [YTMusicApi explore];
         YTMain(^{
@@ -90,18 +77,14 @@
         });
     });
 }
-
 #pragma mark Таблица
-
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
     return (NSInteger)[_shelves count];
 }
-
 - (CGFloat)tableView:(UITableView *)tableView heightForRowAtIndexPath:(NSIndexPath *)indexPath {
     YTMShelf *s = [_shelves objectAtIndex:(NSUInteger)indexPath.row];
     return [YTMShelfCell heightForShelf:s width:tableView.bounds.size.width];
 }
-
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
     static NSString *reuse = @"YTMExploreShelf";
     YTMShelfCell *cell = [tableView dequeueReusableCellWithIdentifier:reuse];
@@ -114,17 +97,13 @@
     [cell bindShelf:s width:tableView.bounds.size.width];
     return cell;
 }
-
 - (void)scrollViewDidScroll:(UIScrollView *)scrollView {
     [_refresh followScroll];
 }
-
 - (void)scrollViewDidEndDragging:(UIScrollView *)scrollView willDecelerate:(BOOL)decelerate {
     [_refresh releaseScroll];
 }
-
 #pragma mark YTMInteractionDelegate
-
 - (void)ytmDidTapItem:(YTMItem *)item inShelf:(YTMShelf *)shelf atIndex:(NSInteger)index {
     if ([item isPlayable]) {
         if (shelf.style == YTMShelfQuickPicks || shelf.style == YTMShelfList) {
@@ -144,7 +123,6 @@
         [YTMNowPlayingViewController presentFrom:[YTNav controller]];
     }
 }
-
 - (void)ytmDidTapMoreForShelf:(YTMShelf *)shelf {
     if ([shelf.browseId length] > 0) {
         YTMCollectionViewController *vc =
@@ -154,12 +132,10 @@
         [YTNav push:vc];
     }
 }
-
 - (void)layoutSubviews {
     [super layoutSubviews];
     CGRect box = [self bounds];
     [_table setFrame:box];
     [_status setFrame:box];
 }
-
 @end

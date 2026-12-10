@@ -12,3 +12,13 @@ python3 tools/check-macho.py packages/ru.ymuratube.app_*.ipa
 ```
 
 Готовые `.deb` и `.ipa` появляются в `packages/`.
+
+## Автор
+
+- murordev
+- Telegram: [@murordev](https://t.me/murordev)
+- GitHub: [murordev](https://github.com/murordev)
+
+## Лицензия
+
+GNU General Public License v3.0 — см. [LICENSE](LICENSE).

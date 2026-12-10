@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="https://raw.githubusercontent.com/murordev/YMuraTube/main/Resources/AppIcons/AppIcon60x60%402x.png" width="100" height="100" alt="YMuraTube Icon" style="border-radius: 22px;" />
+<img src="Resources/Icon-180.png" width="100" height="100" alt="YMuraTube Icon" />
 
 # YMuraTube
 

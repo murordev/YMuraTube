@@ -34,7 +34,7 @@ Designed from scratch with Objective-C and Theos to bring the full modern YouTub
 
 ### Prerequisites
 
-- macOS with [Theos](https://theos.dev) installed
+- **macOS** or **Linux** with [Theos](https://theos.dev) installed
 - iOS SDK (`iPhoneOS9.3.sdk` or suitable legacy SDK configured in Theos)
 
 ### Compilation

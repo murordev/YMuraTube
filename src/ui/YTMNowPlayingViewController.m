@@ -12,6 +12,7 @@
 #import "YTRoundedImageView.h"
 #import "YTTheme.h"
 #import "YTUtil.h"
+#import "YTStrings.h"
 
 static NSString *YTMFormatTime(NSTimeInterval sec) {
     if (isnan(sec) || isinf(sec) || sec < 0) {
@@ -541,14 +542,14 @@ static UIImage *YTMSliderThumbImage(CGFloat diameter) {
 
     _drawerClosedTitle = YTLabel(YTFontMedium(14), YTColor(0xDCE2EC), 1);
     [_drawerClosedTitle setTextAlignment:NSTextAlignmentCenter];
-    [_drawerClosedTitle setText:@"Далее"];
+    [_drawerClosedTitle setText:YTLoc(@"Далее")];
     [_drawerGripTap addSubview:_drawerClosedTitle];
 
     _drawerTabsBar = [[UIView alloc] initWithFrame:CGRectZero];
     [_drawerTabsBar setHidden:YES];
     [_drawerView addSubview:_drawerTabsBar];
 
-    NSArray *titles = @[@"ДАЛЕЕ", @"ТЕКСТ", @"ПОХОЖИЕ"];
+    NSArray *titles = @[YTLoc(@"ДАЛЕЕ"), YTLoc(@"ТЕКСТ"), YTLoc(@"ПОХОЖИЕ")];
     NSMutableArray *btns = [NSMutableArray array];
 
     for (NSUInteger i = 0; i < [titles count]; i++) {
@@ -732,7 +733,7 @@ static UIImage *YTMSliderThumbImage(CGFloat diameter) {
     if ([eng.queueTitle length] > 0) {
         [_drawerClosedTitle setText:eng.queueTitle];
     } else {
-        [_drawerClosedTitle setText:@"Далее"];
+        [_drawerClosedTitle setText:YTLoc(@"Далее")];
     }
 
     if (![_lastArtUrl isEqualToString:item.thumbnail]) {

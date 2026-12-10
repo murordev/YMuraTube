@@ -389,13 +389,18 @@ static const CGFloat YTSheetOption = 42;
           selected:(NSInteger)selected
             picked:(void (^)(NSInteger index))picked;
 
-/** То же, но под каждым вариантом — строка пояснения. */
 - (void)showInView:(UIView *)host
              title:(NSString *)title
            options:(NSArray *)titles
              hints:(NSArray *)hints
           selected:(NSInteger)selected
             picked:(void (^)(NSInteger index))picked;
+
+- (void)showSimpleDialogInView:(UIView *)host
+                         title:(NSString *)title
+                       message:(NSString *)message
+                   buttonTitle:(NSString *)buttonTitle
+                        action:(dispatch_block_t)action;
 
 @end
 
@@ -740,6 +745,80 @@ static const CGFloat YTSheetOption = 42;
                 CGRectMake(width - 32 - 24, 0, 24, height)];
         }
     }
+}
+
+- (void)showSimpleDialogInView:(UIView *)host
+                         title:(NSString *)title
+                       message:(NSString *)message
+                   buttonTitle:(NSString *)buttonTitle
+                        action:(dispatch_block_t)action {
+    @synchronized (host) {
+        for (UIView *sub in [host subviews]) {
+            if ([sub isKindOfClass:[YTChoiceSheet class]]) {
+                [sub removeFromSuperview];
+            }
+        }
+    }
+
+    [self setFrame:[host bounds]];
+    [host addSubview:self];
+
+    [_grip setHidden:YES];
+    [_title setText:title];
+    [_title setTextAlignment:NSTextAlignmentCenter];
+    [_title setTextColor:[UIColor whiteColor]];
+
+    [_list setHidden:YES];
+
+    [_panel setBackgroundColor:YTColor(0x212121)];
+    [[_panel layer] setCornerRadius:14];
+    [_panel setClipsToBounds:YES];
+
+    UILabel *msgLabel = YTLabel(YTFontRegular(14), [UIColor colorWithWhite:0.85 alpha:1.0], 0);
+    [msgLabel setTextAlignment:NSTextAlignmentCenter];
+    [msgLabel setText:message];
+    [_panel addSubview:msgLabel];
+
+    __weak YTChoiceSheet *weakSelf = self;
+    YTTappableView *btn = [[YTTappableView alloc] initWithFrame:CGRectZero];
+    [[btn layer] setCornerRadius:8];
+    [btn setBackgroundColor:[UIColor whiteColor]];
+    [btn setHighlights:YES];
+    [btn setOnTap:^{
+        if (action != nil) {
+            action();
+        }
+        [weakSelf dismiss];
+    }];
+    [_panel addSubview:btn];
+
+    UILabel *btnLbl = YTLabel(YTFontSemiBold(15), [UIColor blackColor], 1);
+    [btnLbl setText:buttonTitle];
+    [btnLbl setTextAlignment:NSTextAlignmentCenter];
+    [btn addSubview:btnLbl];
+
+    CGRect box = [host bounds];
+    CGFloat width = 290;
+    CGFloat pad = 24;
+    CGFloat msgH = YTTextHeight(message, [msgLabel font], width - pad * 2, 0);
+    CGFloat panelH = 20 + 24 + 16 + msgH + 24 + 44 + 20;
+
+    _panelHeight = panelH;
+    _place = CGRectMake(floor((box.size.width - width) / 2.0),
+                        floor((box.size.height - _panelHeight) / 2.0),
+                        width, _panelHeight);
+
+    [_panel setFrame:_place];
+    [_backdrop setAlpha:0];
+
+    [_title setFrame:CGRectMake(pad, 20, width - pad * 2, 24)];
+    [msgLabel setFrame:CGRectMake(pad, 20 + 24 + 16, width - pad * 2, msgH)];
+    [btn setFrame:CGRectMake(pad, 20 + 24 + 16 + msgH + 24, width - pad * 2, 44)];
+    [btnLbl setFrame:CGRectMake(0, 0, width - pad * 2, 44)];
+
+    [UIView animateWithDuration:0.2 animations:^{
+        [_backdrop setAlpha:1.0];
+    }];
 }
 
 @end
@@ -1126,15 +1205,12 @@ static const CGFloat YTSheetOption = 42;
         [self rebuild];
 
         YTChoiceSheet *restartSheet = [[YTChoiceSheet alloc] initWithFrame:CGRectZero];
-        NSArray *restartOptions = @[YTLoc(@"Перезагрузить"), YTLoc(@"Позже")];
-        [restartSheet showInView:[self view]
-                           title:YTLoc(@"Смена языка")
-                         options:restartOptions
-                        selected:0
-                          picked:^(NSInteger btnIdx) {
-            if (btnIdx == 0) {
-                exit(0);
-            }
+        [restartSheet showSimpleDialogInView:[self view]
+                                       title:YTLoc(@"Смена языка")
+                                     message:YTLoc(@"Для применения изменения языка требуется перезагрузка приложения.")
+                                 buttonTitle:YTLoc(@"Перезагрузить")
+                                      action:^{
+            exit(0);
         }];
     }];
 }
